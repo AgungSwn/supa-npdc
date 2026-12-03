@@ -2531,7 +2531,7 @@ body.r-admin .dh-comp{display:none}
 <script>
 // TAMBAHAN BARU: penanda build tampilan, untuk memastikan HP & PC memuat file yang sama
 (function(){var v=document.getElementById('version');if(!v||!v.parentNode||document.getElementById('buildTag'))return;
-var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 03/12-c POS';v.parentNode.insertAdjacentElement('afterend',t);})();
+var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 03/12-d POS';v.parentNode.insertAdjacentElement('afterend',t);})();
 </script>
 
 <style id="headerHP">
@@ -2587,7 +2587,7 @@ var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.t
 .pos-payrow{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line);font-size:13px}
 .pos-payrow.void{opacity:.5;text-decoration:line-through}
 .pos-payrow.void .btn{display:none}
-body.r-pemilik .pos-edit{display:none!important}
+body.r-pemilik #posT-paket .pos-edit,body.r-pemilik #posT-atur .pos-edit{display:none!important}
 /* ikon menu POS (struk), gaya garis sama dengan ikon menu lain */
 .navbtn[data-page=pos]{--ic:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M6%203h12v18l-2.2-1.6L13.6%2021l-1.6-1.6L10.4%2021l-2.2-1.6L6%2021Z'/%3E%3Cpath%20d='M9.5%208h5M9.5%2011.5h5M9.5%2015H12'/%3E%3C/svg%3E")}
 .bn .ico svg{display:block;margin:0 auto;width:21px;height:21px}
@@ -2864,7 +2864,7 @@ function konfirm(teks,fn,label,inputHtml){
   y.onclick=()=>{const v=$('posCfIn').querySelector('input');const val=v?v.value:'';tutup();fn(val);};
   $('posCfNo').onclick=tutup;$('posCf').classList.add('on');
 }
-function bisaEdit(){return !!(P.data&&P.data.peran&&P.data.peran!=='Pemilik');}
+function bisaEdit(){return !!(P.data&&P.data.peran);}
 
 /* ============ Navigasi ============ */
 window.posNav=function(){
@@ -2877,7 +2877,6 @@ window.posNav=function(){
   window.scrollTo(0,0);
   muat(()=>{
     const dis=P.data.peran;
-    if(dis==='Pemilik'&&P.tab==='baru')P.tab='daftar';
     if(dis==='Admin'&&(P.tab==='paket'||P.tab==='atur'))P.tab='baru';
     posTab(P.tab);
   });
@@ -2914,11 +2913,10 @@ function peringatan(){
 window.posTab=function(t){
   if(!P.data){muat(()=>window.posTab(t));return;}
   const peran=P.data.peran;
-  if(peran==='Pemilik'&&t==='baru')t='daftar';
   if(peran==='Admin'&&(t==='paket'||t==='atur'))t='baru';
   P.tab=t;
   document.querySelectorAll('#posTabs button').forEach(b=>{
-    const h=(peran==='Admin'&&(b.dataset.t==='paket'||b.dataset.t==='atur'))||(peran==='Pemilik'&&b.dataset.t==='baru');
+    const h=(peran==='Admin'&&(b.dataset.t==='paket'||b.dataset.t==='atur'));
     b.style.display=h?'none':'';b.classList.toggle('on',b.dataset.t===t);
   });
   ['baru','daftar','paket','atur'].forEach(x=>{$('posT-'+x).style.display=(x===t)?'':'none';});
