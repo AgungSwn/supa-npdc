@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Persetujuan & Data Peserta - Nusa Penida Dive Center</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<meta property="og:title" content="Persetujuan & Data Peserta - Nusa Penida Dive Center">
+<meta property="og:image" content="https://agungswn.github.io/supa-npdc/icon-512.png">
+<style>
+:root{--deep:#0b2e45;--lagoon:#0e7490;--foam:#eef5f7;--line:#dde6ec;--text:#1b2a38;--muted:#66788a;--red:#b91c1c;--green:#15803d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;background:var(--foam);color:var(--text);font-size:15px;line-height:1.5}
+header{background:var(--deep);color:#fff;padding:18px 16px 22px}
+header .in{max-width:640px;margin:0 auto;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+header .nm{font-size:12px;letter-spacing:1px;text-transform:uppercase;opacity:.8}
+header .hl{display:flex;gap:12px;align-items:center;min-width:0}
+.lg{width:52px;height:52px;flex-shrink:0;filter:drop-shadow(0 3px 8px rgba(0,0,0,.35))}
+header h1{margin:2px 0 0;font-size:20px;line-height:1.25}
+header .no{font-size:13px;opacity:.85;margin-top:2px}
+.lang{display:flex;gap:4px;flex-shrink:0}
+.lang button{border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;border-radius:16px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer}
+.lang button.on{background:#fff;color:var(--deep)}
+main{max-width:640px;margin:-10px auto 40px;padding:0 12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.card h2{margin:0 0 8px;font-size:16px}
+#tnc{max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fbfdfe;-webkit-overflow-scrolling:touch}
+#tnc ol{margin:0;padding-left:20px}
+#tnc li{margin:0 0 12px}
+#tnc li b{display:block;color:var(--deep)}
+.hint{font-size:12.5px;color:var(--muted);margin:8px 0}
+.agree{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;font-weight:600}
+.agree input{width:22px;height:22px;margin-top:1px;flex-shrink:0}
+.agree.off{opacity:.55}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+label{font-size:13px;font-weight:600;color:#3b4d60}
+input[type=text],input[type=email],input[type=tel]{font-size:16px;padding:11px 12px;border:1px solid #c8d4de;border-radius:9px;width:100%;min-height:46px;background:#fff;color:var(--text)}
+input:focus{outline:2px solid var(--lagoon);border-color:var(--lagoon)}
+input.bad{border-color:var(--red);background:#fef2f2}
+.btn{width:100%;border:0;border-radius:10px;background:var(--lagoon);color:#fff;font-size:16px;font-weight:700;padding:13px;min-height:48px;cursor:pointer}
+.btn:disabled{opacity:.6}
+.btn.sec{background:#fff;color:var(--lagoon);border:1px solid var(--lagoon)}
+.err{color:var(--red);font-size:13px;font-weight:600;margin:8px 0 0;min-height:18px}
+.ok{text-align:center;padding:10px 4px}
+.ok .t{font-size:46px;line-height:1;color:var(--green)}
+.ok h2{margin:8px 0 4px}
+.cnt{font-size:13px;color:var(--muted);margin:6px 0 14px}
+.msg{padding:40px 16px;text-align:center;color:var(--muted)}
+.hide{display:none!important}
+</style></head><body>
+<header><div class="in"><div class="hl"><img class="lg" src="icon.svg" alt=""><div><div class="nm" id="hNm"></div><h1 id="hTitle"></h1><div class="no" id="hNo"></div></div></div>
+<div class="lang"><button type="button" id="bID">ID</button><button type="button" id="bEN">EN</button></div></div></header>
+<main>
+<div class="msg" id="load">...</div>
+<div class="card hide" id="cErr"><div class="msg" id="errTxt"></div></div>
+<div id="app" class="hide">
+ <div class="card"><h2 id="tTnc"></h2><div class="hint" id="tHint"></div><div id="tnc"></div>
+  <label class="agree off" id="agreeBox" style="margin-top:12px"><input type="checkbox" id="agree" disabled><span id="tAgree"></span></label>
+  <div class="hint" id="tScroll"></div></div>
+ <div class="card hide" id="cForm"><h2 id="tForm"></h2>
+  <div class="field"><label for="fNama" id="lNama"></label><input type="text" id="fNama" maxlength="100" autocomplete="name"></div>
+  <div class="field"><label for="fPang" id="lPang"></label><input type="text" id="fPang" maxlength="40" autocomplete="nickname"></div>
+  <div class="field"><label for="fNeg" id="lNeg"></label><input type="text" id="fNeg" maxlength="60" list="negList" autocomplete="country-name"></div>
+  <div class="field"><label for="fPas" id="lPas"></label><input type="text" id="fPas" maxlength="30" autocomplete="off" autocapitalize="characters"></div>
+  <div class="field"><label for="fHp" id="lHp"></label><input type="tel" id="fHp" maxlength="25" autocomplete="tel" placeholder="+62 ..."></div>
+  <div class="field"><label for="fEm" id="lEm"></label><input type="email" id="fEm" maxlength="120" autocomplete="email"></div>
+  <div class="err" id="fErr"></div>
+  <button class="btn" type="button" id="bKirim"></button></div>
+ <div class="card hide ok" id="cDone"><div class="t">&#10003;</div><h2 id="tDone"></h2><div class="cnt" id="tCnt"></div><button class="btn sec" type="button" id="bLain"></button></div>
+</div>
+</main>
+<datalist id="negList"><option value="Indonesia"><option value="Australia"><option value="Austria"><option value="Belgium"><option value="Brazil"><option value="Canada"><option value="China"><option value="Czech Republic"><option value="Denmark"><option value="Finland"><option value="France"><option value="Germany"><option value="Greece"><option value="Hong Kong"><option value="Hungary"><option value="India"><option value="Ireland"><option value="Israel"><option value="Italy"><option value="Japan"><option value="Malaysia"><option value="Mexico"><option value="Netherlands"><option value="New Zealand"><option value="Norway"><option value="Philippines"><option value="Poland"><option value="Portugal"><option value="Russia"><option value="Saudi Arabia"><option value="Singapore"><option value="South Africa"><option value="South Korea"><option value="Spain"><option value="Sweden"><option value="Switzerland"><option value="Taiwan"><option value="Thailand"><option value="Turkey"><option value="Ukraine"><option value="United Arab Emirates"><option value="United Kingdom"><option value="United States"><option value="Vietnam"></datalist>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function(){
+var TOKEN=(new URLSearchParams(location.search).get('f')||'').trim();
+var SB=window.supabase.createClient('https://kgwetvweoyfwskpybaic.supabase.co','sb_publishable_tduyVJpXNxo4Uv0YZ24IrA_DjgNk77H',{auth:{persistSession:false}});
+var L={
+ ID:{title:'Persetujuan & Data Peserta',inv:'Invoice ',tnc:'Syarat & Ketentuan',hint:'Baca semua poin di bawah sampai habis.',agree:'Saya telah membaca dan menyetujui syarat & ketentuan di atas.',scroll:'Gulir kotak syarat sampai bawah untuk mengaktifkan centang persetujuan.',
+  form:'Data Peserta',nama:'Nama Lengkap (sesuai paspor)',pang:'Nama Panggilan',neg:'Asal Negara',pas:'No. Paspor',hp:'No. HP / WhatsApp',em:'Email',kirim:'Kirim',kirimi:'Mengirim...',
+  done:'Terima kasih! Data Anda sudah kami terima.',cnt:'Data diterima: ',dari:' dari ',pesNya:' peserta',lain:'Isi untuk peserta lain',
+  wajib:'Mohon lengkapi semua isian.',emailBad:'Format email tidak valid.',hpBad:'Nomor HP tidak valid.',pasBad:'Nomor paspor tidak valid.',gagal:'Gagal terhubung. Periksa internet lalu coba lagi.',tutup:'Link tidak dapat dibuka.'},
+ EN:{title:'Agreement & Participant Details',inv:'Invoice ',tnc:'Terms & Conditions',hint:'Please read all points below to the end.',agree:'I have read and agree to the terms & conditions above.',scroll:'Scroll the terms box to the bottom to enable the agreement checkbox.',
+  form:'Participant Details',nama:'Full Name (as in passport)',pang:'Nickname',neg:'Country of Origin',pas:'Passport No.',hp:'Mobile / WhatsApp No.',em:'Email',kirim:'Submit',kirimi:'Sending...',
+  done:'Thank you! We have received your details.',cnt:'Details received: ',dari:' of ',pesNya:' participants',lain:'Fill in for another participant',
+  wajib:'Please complete all fields.',emailBad:'Invalid email format.',hpBad:'Invalid phone number.',pasBad:'Invalid passport number.',gagal:'Connection failed. Please check your internet and try again.',tutup:'This link cannot be opened.'}
+};
+var S={info:null,lang:'ID',sudah:0};
+function $(id){return document.getElementById(id);}
+function t(k){return L[S.lang][k];}
+function set(id,v){$(id).textContent=v;}
+function render(){
+  document.documentElement.lang=S.lang.toLowerCase();
+  $('bID').className=S.lang==='ID'?'on':'';$('bEN').className=S.lang==='EN'?'on':'';
+  set('hTitle',t('title'));set('hNo',t('inv')+S.info.no);set('hNm',S.info.usaha||'');
+  set('tTnc',t('tnc'));set('tHint',t('hint'));set('tAgree',t('agree'));set('tScroll',t('scroll'));
+  set('tForm',t('form'));set('lNama',t('nama'));set('lPang',t('pang'));set('lNeg',t('neg'));set('lPas',t('pas'));set('lHp',t('hp'));set('lEm',t('em'));
+  set('bKirim',t('kirim'));set('tDone',t('done'));set('bLain',t('lain'));
+  var box=$('tnc'),pts=S.info.syarat[S.lang]||[],h='<ol>';
+  for(var i=0;i<pts.length;i++){var p=pts[i],k=p.indexOf('|');h+='<li>'+(k>0?'<b>'+esc(p.substring(0,k).trim())+'</b>'+esc(p.substring(k+1).trim()):esc(p))+'</li>';}
+  box.innerHTML=h+'</ol>';
+  cek();hitung();
+}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function hitung(){var n=S.sudah,pax=S.info.pax;set('tCnt',t('cnt')+n+(pax>0?t('dari')+pax+t('pesNya'):''));}
+function cek(){
+  var b=$('tnc');
+  if(b.scrollTop+b.clientHeight>=b.scrollHeight-10){$('agree').disabled=false;$('agreeBox').className='agree';set('tScroll','');}
+}
+$('tnc').addEventListener('scroll',cek);
+window.addEventListener('resize',cek);
+$('agree').addEventListener('change',function(){
+  var on=$('agree').checked;
+  $('cForm').className='card'+(on?'':' hide');
+  if(on){setTimeout(function(){try{$('cForm').scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}},50);}
+});
+$('bID').onclick=function(){S.lang='ID';render();};
+$('bEN').onclick=function(){S.lang='EN';render();};
+function tandai(id,bad){$(id).className=bad?'bad':'';}
+$('bKirim').onclick=function(){
+  var d={nama:$('fNama').value.trim(),panggilan:$('fPang').value.trim(),negara:$('fNeg').value.trim(),paspor:$('fPas').value.trim(),hp:$('fHp').value.trim(),email:$('fEm').value.trim(),setuju:$('agree').checked,bahasa:S.lang};
+  var ids=['fNama','fPang','fNeg','fPas','fHp','fEm'],vals=[d.nama,d.panggilan,d.negara,d.paspor,d.hp,d.email],ada=false,i;
+  for(i=0;i<ids.length;i++){var kosong=!vals[i];tandai(ids[i],kosong);if(kosong)ada=true;}
+  var err='';
+  if(ada)err=t('wajib');
+  else if(d.email.indexOf('@')<1||d.email.lastIndexOf('.')<d.email.indexOf('@')+2||d.email.indexOf(' ')>=0){err=t('emailBad');tandai('fEm',true);}
+  else if(d.hp.replace(/[^0-9]/g,'').length<6){err=t('hpBad');tandai('fHp',true);}
+  else if(d.paspor.replace(/[^0-9A-Za-z]/g,'').length<4){err=t('pasBad');tandai('fPas',true);}
+  set('fErr',err);if(err)return;
+  var b=$('bKirim');b.disabled=true;b.textContent=t('kirimi');
+  SB.rpc('tamu_kirim',{p_token:TOKEN,d:d}).then(function(res){if(res.error)throw res.error;var r=res.data;
+    b.disabled=false;b.textContent=t('kirim');
+    if(r&&r.ok){S.sudah=r.jumlah;hitung();$('cForm').className='card hide';$('cDone').className='card ok';try{$('cDone').scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}}
+    else set('fErr',(r&&r.pesan&&r.pesan[S.lang])||t('gagal'));
+  }).catch(function(){b.disabled=false;b.textContent=t('kirim');set('fErr',t('gagal'));});
+};
+$('bLain').onclick=function(){
+  ['fNama','fPang','fNeg','fPas','fHp','fEm'].forEach(function(id){$(id).value='';$(id).className='';});
+  set('fErr','');$('cDone').className='card ok hide';$('cForm').className='card';
+  try{$('cForm').scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}
+};
+function tutup(msg){$('load').className='msg hide';$('cErr').className='card';set('errTxt',msg);}
+SB.rpc('tamu_info',{p_token:TOKEN}).then(function(res){if(res.error)throw res.error;var r=res.data;
+  if(!r||!r.ok){tutup((r&&r.pesan)||L.ID.tutup);return;}
+  S.info=r;S.sudah=r.sudah;S.lang=(r.bahasa==='EN')?'EN':'ID';
+  $('load').className='msg hide';$('app').className='';render();setTimeout(cek,100);
+}).catch(function(){tutup(L.ID.gagal+' / '+L.EN.gagal);});
+})();
+</script></body></html>

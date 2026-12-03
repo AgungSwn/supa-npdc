@@ -523,6 +523,27 @@ window.addEventListener('unhandledrejection',function(e){t('Galat: '+((e.reason&
     simpanJurnal: async function (d) { return await fn('simpan_jurnal', { d: d || {} }); },
     editJurnal: async function (id, d) { return await fn('edit_jurnal', { p_nomor: String(id || ''), d: d || {} }); },
     hapusJurnal: async function (id) { return await fn('hapus_jurnal', { p_nomor: String(id || '') }); },
+    /* ---------- POS Diving ---------- */
+    posGetData: async function () { return await fn('pos_data'); },
+    posDaftarInvoice: async function (f) { return await fn('pos_daftar', { f: f || {} }); },
+    posDetailInvoice: async function (no) {
+      var d = await fn('pos_detail', { p_no: String(no || '') });
+      var bm = d.bookingMasuk || [];
+      for (var i = 0; i < bm.length; i++) {
+        if (!bm[i].path) continue;
+        try { var u = await SB.storage.from('bukti-dp').createSignedUrl(bm[i].path, 3600); if (u.data) bm[i].url = u.data.signedUrl; } catch (e) {}
+      }
+      return d;
+    },
+    posSimpanInvoice: async function (d) { return await fn('pos_simpan_invoice', { d: d || {} }); },
+    posTambahPembayaran: async function (d) { return await fn('pos_tambah_bayar', { d: d || {} }); },
+    posBatalPembayaran: async function (id) { return await fn('pos_batal_bayar', { p_id: String(id || '') }); },
+    posBatalInvoice: async function (no, alasan) { return await fn('pos_batal_invoice', { p_no: String(no || ''), p_alasan: alasan || '' }); },
+    posHapusInvoice: async function (no) { return await fn('pos_hapus_invoice', { p_no: String(no || '') }); },
+    posSimpanPaket: async function (d) { return await fn('pos_simpan_paket', { d: d || {} }); },
+    posSimpanPengaturan: async function (d) { return await fn('pos_simpan_pengaturan', { d: d || {} }); },
+    posBuatLinkForm: async function (no, ulang) { return await fn('pos_buat_link', { p_no: String(no || ''), p_ulang: !!ulang }); },
+    posHapusPeserta: async function (id) { return await fn('pos_hapus_peserta', { p_id: String(id || '') }); },
     batalkanJurnal: async function (id, alasan) { return await fn('batal_jurnal', { p_nomor: String(id || ''), p_alasan: alasan || null }); },
     getPrediksiInput: async function () { return await fn('prediksi_input'); },
     getOpname: async function (tgl) { return await fn('laporan_opname', { p_tanggal: tglAtauNull(tgl) }); },
@@ -582,18 +603,56 @@ window.addEventListener('unhandledrejection',function(e){t('Galat: '+((e.reason&
 
 </script>
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="appicon" viewBox="0 0 512 512"><defs><linearGradient id="gBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#10425F"/><stop offset="1" stop-color="#07202F"/></linearGradient><linearGradient id="gTank" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#63CCFF"/><stop offset=".55" stop-color="#1E9BFF"/><stop offset="1" stop-color="#0B73E0"/></linearGradient>
-<clipPath id="cTank"><path d="M186 250a70 70 0 0 1 140 0V398a34 34 0 0 1-34 34H220a34 34 0 0 1-34-34Z"/></clipPath></defs><rect width="512" height="512" rx="112" fill="url(#gBg)"/><g transform="translate(256 256) scale(1.12) translate(-256 -259)">
-<g fill="none" stroke="#9BDDFF" stroke-width="7" opacity=".95"><circle cx="372" cy="178" r="13"/><circle cx="398" cy="130" r="8"/><circle cx="358" cy="98" r="6"/></g>
-<path d="M186 250a70 70 0 0 1 140 0V398a34 34 0 0 1-34 34H220a34 34 0 0 1-34-34Z" fill="url(#gTank)"/>
-<g clip-path="url(#cTank)"><rect x="186" y="300" width="140" height="16" fill="#fff" opacity=".92"/><rect x="186" y="334" width="140" height="7" fill="#fff" opacity=".7"/><rect x="204" y="200" width="16" height="220" rx="8" fill="#fff" opacity=".32"/></g>
-<rect x="238" y="168" width="36" height="30" rx="6" fill="#0A5FB8"/>
-<rect x="224" y="126" width="64" height="48" rx="10" fill="#E3EDF6"/>
-<rect x="224" y="150" width="64" height="8" fill="#B9CADA"/>
-<rect x="246" y="98" width="20" height="32" rx="5" fill="#C9D8E6"/>
-<rect x="210" y="86" width="92" height="16" rx="8" fill="#FFC93C"/>
-<rect x="288" y="136" width="30" height="18" rx="5" fill="#C9D8E6"/>
-</g></symbol></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="appicon" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="aiLaut" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1FA3C9"/>
+      <stop offset=".55" stop-color="#0D5F86"/>
+      <stop offset="1" stop-color="#062A40"/>
+    </linearGradient>
+    <linearGradient id="aiKaca" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#BFF1FF"/>
+      <stop offset="1" stop-color="#4FC3E8"/>
+    </linearGradient>
+    <linearGradient id="aiBingkai" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFB347"/>
+      <stop offset="1" stop-color="#F57C1F"/>
+    </linearGradient>
+    <clipPath id="aiKotak"><rect width="512" height="512" rx="112"/></clipPath>
+  </defs>
+  <g clip-path="url(#aiKotak)">
+    <rect width="512" height="512" fill="url(#aiLaut)"/>
+    
+    <path d="M90 0 L170 0 L120 330 Z" fill="#fff" opacity=".07"/>
+    <path d="M230 0 L290 0 L240 300 Z" fill="#fff" opacity=".06"/>
+    <path d="M360 0 L430 0 L350 340 Z" fill="#fff" opacity=".07"/>
+    
+    <path d="M0 70 Q64 40 128 70 T256 70 T384 70 T512 70 V0 H0 Z" fill="#7FDBF5" opacity=".35"/>
+    
+    <circle cx="372" cy="150" r="18" fill="none" stroke="#DFF7FF" stroke-width="7" opacity=".9"/>
+    <circle cx="402" cy="100" r="11" fill="none" stroke="#DFF7FF" stroke-width="6" opacity=".8"/>
+    <circle cx="384" cy="62" r="7" fill="none" stroke="#DFF7FF" stroke-width="5" opacity=".7"/>
+    
+    <path d="M392 380 V215 Q392 180 360 180" fill="none" stroke="#0B3247" stroke-width="30" stroke-linecap="round"/>
+    <path d="M392 380 V215 Q392 180 360 180" fill="none" stroke="url(#aiBingkai)" stroke-width="18" stroke-linecap="round"/>
+    <rect x="374" y="168" width="36" height="22" rx="8" fill="#0B3247"/>
+    
+    <path d="M86 300 Q70 300 66 280" fill="none" stroke="#0B3247" stroke-width="22" stroke-linecap="round"/>
+    
+    <path d="M96 236 Q96 196 140 196 H332 Q376 196 376 236 V318 Q376 360 334 360 H286 Q262 360 252 336 Q246 322 236 322 Q226 322 220 336 Q210 360 186 360 H138 Q96 360 96 318 Z" fill="#0B3247"/>
+    <path d="M110 240 Q110 212 142 212 H330 Q362 212 362 240 V316 Q362 346 332 346 H290 Q272 346 264 328 Q254 306 236 306 Q218 306 208 328 Q200 346 182 346 H140 Q110 346 110 316 Z" fill="url(#aiBingkai)"/>
+    <path d="M128 246 Q128 228 148 228 H226 V300 Q214 296 204 312 Q196 328 180 328 H146 Q128 328 128 310 Z" fill="url(#aiKaca)"/>
+    <path d="M246 228 H324 Q344 228 344 246 V310 Q344 328 326 328 H292 Q276 328 268 312 Q258 296 246 300 Z" fill="url(#aiKaca)"/>
+    
+    <path d="M146 244 L186 244 L156 300 L142 300 Z" fill="#fff" opacity=".55"/>
+    <path d="M262 244 L294 244 L270 290 L258 290 Z" fill="#fff" opacity=".45"/>
+    
+    <path d="M0 450 Q90 410 170 440 T340 432 T512 445 V512 H0 Z" fill="#04202F"/>
+    
+    <path d="M150 470 L220 440 L270 456 L360 410" fill="none" stroke="#5EE0A0" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="360" cy="410" r="12" fill="#5EE0A0"/>
+  </g>
+</symbol></svg>
 <div id="busy"></div>
 <div class="layout">
 
@@ -2472,7 +2531,7 @@ body.r-admin .dh-comp{display:none}
 <script>
 // TAMBAHAN BARU: penanda build tampilan, untuk memastikan HP & PC memuat file yang sama
 (function(){var v=document.getElementById('version');if(!v||!v.parentNode||document.getElementById('buildTag'))return;
-var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 03/12-b';v.parentNode.insertAdjacentElement('afterend',t);})();
+var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 03/12-c POS';v.parentNode.insertAdjacentElement('afterend',t);})();
 </script>
 
 <style id="headerHP">
@@ -2617,7 +2676,717 @@ body.r-pemilik .pos-edit{display:none!important}
 </style>
 
 <script id="posJs">
-/* POS Diving belum dipindah ke Supabase (Fase 6). Sementara tetap dipakai di aplikasi lama. */
+(function(){
+'use strict';
+if(typeof $==='undefined'||typeof rpc!=='function'||typeof GROUP==='undefined'||!document.querySelector('.content'))return;
+
+const POS_ADMIN_BOLEH=true; /* samakan dengan POS_ADMIN_BOLEH di Code.gs */
+const P={data:null,tab:'baru',det:null,editNo:'',lastOpr:'',lastKas:'',list:null};
+GROUP.pos='pos';TITLE.pos='POS Diving';
+
+/* ============ Sisipkan menu & halaman ============ */
+(function inject(){
+  const grp=[].slice.call(document.querySelectorAll('.sidebar .navgroup')).find(g=>g.textContent.trim()==='Laporan');
+  const html='<div class="navgroup" id="posNavGrp">Penjualan</div><button class="navbtn" data-page="pos" onclick="posNav()">POS Diving</button>';
+  if(grp)grp.insertAdjacentHTML('beforebegin',html);else{const sb=document.querySelector('.sidebar');if(sb)sb.insertAdjacentHTML('beforeend',html);}
+  const bn=document.querySelector('.bn[data-group="lainnya"]');
+  if(bn)bn.insertAdjacentHTML('beforebegin','<button class="bn" data-group="pos" onclick="posNav()"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-2.2-1.6L13.6 21l-1.6-1.6L10.4 21l-2.2-1.6L6 21Z"/><path d="M9.5 8h5M9.5 11.5h5M9.5 15H12"/></svg></span><span>POS</span></button>');
+
+  if(!POS_ADMIN_BOLEH){const st=document.createElement('style');st.textContent='body.r-admin #posNavGrp,body.r-admin .navbtn[data-page="pos"],body.r-admin .bn[data-group="pos"]{display:none!important}';document.head.appendChild(st);}
+  const sec=document.createElement('section');
+  sec.id='page-pos';sec.className='page';
+  sec.innerHTML=
+'<h1 class="heading">POS Diving</h1><p class="subtitle">Paket jasa layanan diving: DP, pelunasan, dan invoice pelanggan. Tanpa pajak dan service charge.</p>'+
+'<div class="pos-tabs" id="posTabs">'+
+  '<button type="button" class="pos-edit" data-t="baru" onclick="posTab(\'baru\')">Invoice Baru</button>'+
+  '<button type="button" data-t="daftar" onclick="posTab(\'daftar\')">Daftar Invoice</button>'+
+  '<button type="button" data-t="paket" onclick="posTab(\'paket\')">Paket Layanan</button>'+
+  '<button type="button" data-t="atur" onclick="posTab(\'atur\')">Pengaturan</button>'+
+'</div>'+
+'<div id="posWarn" class="pos-warn" style="display:none"></div>'+
+'<div id="posLoad" class="muted" style="display:none;padding:6px 2px 14px">Memuat data POS...</div>'+
+
+/* ----- Invoice baru ----- */
+'<div class="pos-sub" id="posT-baru" style="display:none"><div class="panel">'+
+ '<div id="pfEditBar"></div>'+
+ '<form id="pfForm" onsubmit="posSubmit(event)">'+
+  '<div class="grid">'+
+   '<div class="field"><label for="pfTgl">Tanggal invoice *</label><input type="date" id="pfTgl" required></div>'+
+   '<div class="field"><label for="pfOpr">OPR *</label><select id="pfOpr" required></select></div>'+
+   '<div class="field full"><label for="pfNama">Nama pelanggan</label><input id="pfNama" maxlength="120" autocomplete="off" placeholder="Kosongkan jika pelanggan isi sendiri lewat link"><div class="muted">Pelanggan bisa mengisi nama, HP, dan email sendiri lewat link booking.</div></div>'+
+   '<div class="field"><label for="pfTelp">Telepon / WhatsApp</label><input id="pfTelp" maxlength="40" inputmode="tel" autocomplete="off" placeholder="+62 812 ..."></div>'+
+   '<div class="field"><label for="pfEmail">Email</label><input id="pfEmail" type="email" maxlength="120" autocomplete="off"></div>'+
+   '<div class="field full"><label for="pfAlamat">Alamat / asal (opsional)</label><input id="pfAlamat" maxlength="200" autocomplete="off"></div>'+
+   '<div class="field"><label for="pfTglLay">Tanggal kegiatan</label><input type="date" id="pfTglLay"></div>'+
+   '<div class="field"><label for="pfTglLay2">Sampai tanggal (opsional)</label><input type="date" id="pfTglLay2"></div>'+
+   '<div class="field"><label for="pfPax">Jumlah peserta (pax)</label><input id="pfPax" inputmode="numeric" maxlength="3" placeholder="0" autocomplete="off"></div>'+
+   '<div class="field"><label for="pfBahasa">Bahasa invoice</label><select id="pfBahasa"><option value="ID">Indonesia</option><option value="EN">English</option></select></div>'+
+  '</div>'+
+  '<div class="pos-paketbox"><h3>PAKET / LAYANAN YANG DIPESAN</h3><div class="bd">'+
+   '<div id="pfItems"></div>'+
+   '<div class="actions" style="margin-top:0"><button type="button" class="btn primary sm" style="background:#f59e0b;border-color:#f59e0b" onclick="posAddItem()">+ Tambah paket / item</button></div>'+
+  '</div></div>'+
+  '<div class="pos-sum">'+
+   '<div class="field"><label for="pfDiskon">Diskon (Rp)</label><input id="pfDiskon" inputmode="numeric" placeholder="0" autocomplete="off"></div>'+
+   '<div class="field"><label>Total tagihan</label><div class="pos-total" id="pfTotal">Rp 0</div><div class="muted" id="pfSubTxt"></div></div>'+
+   '<div class="field"><label for="pfDpMinta">DP yang diminta (Rp) *</label><input id="pfDpMinta" inputmode="numeric" placeholder="Contoh: 500000" autocomplete="off"></div>'+
+   '<div class="field"><label for="pfJt">Pelunasan paling lambat</label><input type="date" id="pfJt"></div>'+
+   '<div class="field full"><label for="pfCatatan">Catatan untuk invoice (opsional)</label><textarea id="pfCatatan" maxlength="500" placeholder="Contoh: titik jemput hotel, request khusus"></textarea></div>'+
+  '</div>'+
+  '<div id="pfBayarBox"><h3 style="margin-top:20px">Terima pembayaran sekarang (opsional)</h3>'+
+   '<p class="muted" style="margin:0 0 10px">Jumlah yang diterima langsung dicatat sebagai pendapatan (debit kas/bank, kredit pendapatan paket). Kosongkan bila belum ada pembayaran.</p>'+
+   '<div class="grid">'+
+    '<div class="field"><label for="pfBayar">Jumlah diterima (Rp)</label><input id="pfBayar" inputmode="numeric" placeholder="0" autocomplete="off"><div class="chips" id="pfBayarChips" style="margin-top:0"></div></div>'+
+    '<div class="field"><label for="pfBayarTgl">Tanggal diterima</label><input type="date" id="pfBayarTgl"></div>'+
+    '<div class="field"><label for="pfMetode">Metode</label><select id="pfMetode"></select></div>'+
+    '<div class="field"><label for="pfKas">Masuk ke rekening bank / kas *</label><select id="pfKas"></select></div>'+
+   '</div>'+
+  '</div>'+
+  '<div class="actions"><button class="btn secondary" type="button" onclick="posReset()">Kosongkan</button><button class="btn primary" id="pfSave" type="submit">Simpan Invoice</button></div>'+
+ '</form></div></div>'+
+
+/* ----- Daftar ----- */
+'<div class="pos-sub" id="posT-daftar" style="display:none">'+
+ '<div class="panel"><div class="grid">'+
+  '<div class="field"><label for="pdQ">Cari (no. invoice / nama / telepon)</label><input id="pdQ" autocomplete="off" onkeydown="if(event.key===\'Enter\'){event.preventDefault();posMuatDaftar();}"></div>'+
+  '<div class="field"><label for="pdSt">Status</label><select id="pdSt"><option value="semua">Semua</option><option value="belum">Belum dibayar</option><option value="dp">DP / sebagian</option><option value="lunas">Lunas</option><option value="batal">Dibatalkan</option></select></div>'+
+  '<div class="field"><label for="pdDari">Dari tanggal invoice</label><input type="date" id="pdDari"></div>'+
+  '<div class="field"><label for="pdSampai">Sampai tanggal invoice</label><input type="date" id="pdSampai"></div>'+
+ '</div><div class="actions"><button class="btn primary" type="button" onclick="posMuatDaftar()">Tampilkan</button></div></div>'+
+ '<div class="cards" id="pdCards"></div>'+
+ '<div class="panel"><div class="tablewrap"><table class="pos-tbl"><thead><tr><th>No. Invoice</th><th>Tanggal</th><th>Pelanggan</th><th>Kegiatan</th><th class="num">Total</th><th class="num">Diterima</th><th class="num">Sisa</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="pdBody"></tbody></table></div><p class="muted" id="pdInfo"></p></div>'+
+'</div>'+
+
+/* ----- Paket ----- */
+'<div class="pos-sub" id="posT-paket" style="display:none">'+
+ '<div class="panel pos-edit"><h3 id="ppJudul">Tambah paket layanan</h3><form id="ppForm" onsubmit="posSavePaket(event)"><input type="hidden" id="ppKode">'+
+  '<div class="grid">'+
+   '<div class="field full"><label for="ppNama">Nama paket *</label><input id="ppNama" required maxlength="120" placeholder="Contoh: Fun Dive 2 Dive (Manta Point)"></div>'+
+   '<div class="field"><label for="ppKat">Kategori</label><input id="ppKat" maxlength="40" list="ppKatList" placeholder="Fun Dive, Kursus, Snorkeling, Sewa Alat"><datalist id="ppKatList"><option value="Fun Dive"><option value="Kursus / Course"><option value="Discover Scuba Diving"><option value="Snorkeling"><option value="Sewa Alat"><option value="Lainnya"></datalist></div>'+
+   '<div class="field"><label for="ppSatuan">Satuan</label><input id="ppSatuan" maxlength="20" list="ppSatList" placeholder="pax"><datalist id="ppSatList"><option value="pax"><option value="trip"><option value="paket"><option value="hari"><option value="dive"><option value="unit"></datalist></div>'+
+   '<div class="field"><label for="ppHarga">Harga (Rp) *</label><input id="ppHarga" inputmode="numeric" required placeholder="0" autocomplete="off"></div>'+
+   '<div class="field"><label for="ppAkun">Akun pendapatan</label><select id="ppAkun"></select></div>'+
+   '<div class="field full"><label for="ppDesk">Deskripsi (tampil di invoice)</label><input id="ppDesk" maxlength="200" placeholder="Contoh: termasuk peralatan, dive guide, dan snack"></div>'+
+   '<div class="field"><label for="ppStatus">Status</label><select id="ppStatus"><option value="Aktif">Aktif</option><option value="Nonaktif">Nonaktif</option></select></div>'+
+  '</div><div class="actions"><button class="btn secondary" type="button" onclick="posResetPaket()">Kosongkan</button><button class="btn primary" type="submit">Simpan Paket</button></div></form></div>'+
+ '<div class="panel"><div class="tablewrap"><table class="pos-tbl"><thead><tr><th>Kode</th><th>Nama paket</th><th>Kategori</th><th class="num">Harga</th><th>Akun</th><th>Status</th><th class="pos-edit">Aksi</th></tr></thead><tbody id="ppBody"></tbody></table></div></div>'+
+'</div>'+
+
+/* ----- Pengaturan ----- */
+'<div class="pos-sub" id="posT-atur" style="display:none"><div class="panel"><form id="paForm" onsubmit="posSaveAtur(event)">'+
+ '<h3>Akun pembukuan</h3>'+
+ '<div class="grid">'+
+  '<div class="field"><label for="paPend">Akun pendapatan bawaan</label><select id="paPend"></select><div class="muted">Dipakai bila paket tidak punya akun pendapatan sendiri.</div></div>'+
+  '<div class="field"><label for="paKas">Akun kas/bank bawaan</label><select id="paKas"></select></div>'+
+  '<div class="field full"><label for="paRek">Daftar rekening bank</label><textarea id="paRek" rows="4" maxlength="800" placeholder="1102 | BCA | 1234567890 | Nusa Penida Dive Center&#10;1103 | Mandiri | 9876543210 | Nusa Penida Dive Center"></textarea><div class="muted">Satu baris = satu rekening: <b>Kode akun | Bank | No. rekening | Atas nama</b>. Kode akun harus akun Aset di Kode Akun. Rekening ini muncul sebagai pilihan di form DP, pelunasan, dan refund, serta dicetak di invoice bila &ldquo;Informasi pembayaran&rdquo; dikosongkan.</div></div>'+
+  '<div class="field"><label for="paRef">Akun refund (opsional)</label><select id="paRef"></select><div class="muted">Kosong = refund mengurangi akun pendapatan paket. Isi bila ingin akun khusus, mis. Refund Pelanggan.</div></div>'+
+ '</div>'+
+ '<h3>Invoice</h3>'+
+ '<div class="grid">'+
+  '<div class="field"><label for="paPrefix">Awalan nomor invoice</label><input id="paPrefix" maxlength="10" placeholder="INV"></div>'+
+  '<div class="field"><label for="paLabel">Nama untuk uang muka</label><input id="paLabel" maxlength="30" placeholder="DP"><div class="muted">Contoh: DP, Deposit, Booking Fee.</div></div>'+
+  '<div class="field"><label for="paBhs">Bahasa invoice bawaan</label><select id="paBhs"><option value="ID">Indonesia</option><option value="EN">English</option></select></div>'+
+  '<div class="field"><label for="paTtd">Nama penandatangan</label><input id="paTtd" maxlength="80" placeholder="Nama yang tercetak di bawah tanda tangan"></div>'+
+  '<div class="field full"><label for="paInfo">Informasi pembayaran (rekening bank, dll.)</label><textarea id="paInfo" maxlength="600" placeholder="BCA 1234567890 a.n. Nusa Penida Dive Center"></textarea></div>'+
+  '<div class="field full"><label for="paPutupID">Kalimat penutup (Indonesia)</label><input id="paPutupID" maxlength="200"></div>'+
+  '<div class="field full"><label for="paPutupEN">Kalimat penutup (English)</label><input id="paPutupEN" maxlength="200"></div>'+
+ '</div>'+
+ '<h3>Syarat &amp; Ketentuan</h3>'+
+ '<p class="muted" style="margin:0 0 8px">Satu baris = satu butir. Baris berawalan <b>##</b> menjadi judul bagian. Teks bawaan hanya contoh: sesuaikan dengan kebijakan Anda sebelum dipakai.</p>'+
+ '<div class="grid">'+
+  '<div class="field full"><label for="paSyID">Syarat &amp; Ketentuan (Indonesia)</label><textarea id="paSyID" rows="12" style="min-height:220px"></textarea><div><button type="button" class="btn secondary sm" onclick="posBawaan(\'ID\')">Kembalikan teks bawaan</button></div></div>'+
+  '<div class="field full"><label for="paSyEN">Terms &amp; Conditions (English)</label><textarea id="paSyEN" rows="12" style="min-height:220px"></textarea><div><button type="button" class="btn secondary sm" onclick="posBawaan(\'EN\')">Kembalikan teks bawaan</button></div></div>'+
+ '</div>'+
+ '<h3>Persetujuan peserta (lewat QR)</h3>'+
+ '<p class="muted" style="margin:0 0 8px">Tampil di halaman yang dibuka pelanggan dari QR setelah DP diterima. Satu baris = satu poin, format <b>Judul | isi</b>. Teks bawaan hanya contoh: sesuaikan dengan kebijakan Anda.</p>'+
+ '<div class="grid">'+
+  '<div class="field full"><label for="paPesID">Poin persetujuan (Indonesia)</label><textarea id="paPesID" rows="8" style="min-height:190px"></textarea><div><button type="button" class="btn secondary sm" onclick="posBawaanPes(\'PID\',\'paPesID\')">Kembalikan teks bawaan</button></div></div>'+
+  '<div class="field full"><label for="paPesEN">Agreement points (English)</label><textarea id="paPesEN" rows="8" style="min-height:190px"></textarea><div><button type="button" class="btn secondary sm" onclick="posBawaanPes(\'PEN\',\'paPesEN\')">Kembalikan teks bawaan</button></div></div>'+
+  '<div class="field full"><label for="paTamu">Alamat halaman link (berlogo)</label><input id="paTamu" maxlength="300" placeholder="https://agungswn.github.io/supa-npdc/"><div class="muted">Alamat halaman pembuka di GitHub Pages. Bila diisi, link dan QR memakai alamat ini sehingga pratinjau di WhatsApp tampil dengan logo dan judul. Kosongkan untuk memakai alamat web app langsung (tanpa logo).</div></div>'+
+  '<div class="field full"><label for="paUrl">Alamat web app untuk QR (opsional)</label><input id="paUrl" maxlength="300" placeholder="https://script.google.com/macros/s/.../exec"><div class="muted">Kosongkan agar alamat terdeteksi otomatis. Isi hanya bila QR tidak muncul atau alamatnya salah.</div></div>'+
+ '</div>'+
+ '<div class="actions pos-edit"><button class="btn primary" type="submit">Simpan Pengaturan</button></div>'+
+'</form></div></div>';
+  document.querySelector('.content').appendChild(sec);
+
+  const ov=document.createElement('div');
+  ov.id='posOv';ov.className='pos-ov';
+  ov.innerHTML=
+'<div class="pos-bar no-print">'+
+ '<button class="btn secondary" type="button" onclick="posTutup()">&larr; Kembali</button>'+
+ '<button class="btn primary" type="button" onclick="posCetak()">Cetak / PDF</button>'+
+ '<button class="btn primary" type="button" onclick="posJpg()">Simpan JPG</button>'+
+ '<button class="btn primary" type="button" onclick="posWa()">WhatsApp</button>'+
+ '<span class="gap"></span>'+
+ '<button class="btn secondary pos-edit" id="pvBtnBayar" type="button" onclick="posFormBayar(\'bayar\')">+ Pembayaran</button>'+
+ '<button class="btn secondary pos-edit" id="pvBtnRefund" type="button" onclick="posFormBayar(\'Refund\')">Refund</button>'+
+ '<button class="btn secondary pos-edit" id="pvBtnEdit" type="button" onclick="posEdit()">Edit</button>'+
+ '<button class="btn danger pos-edit" id="pvBtnBatal" type="button" onclick="posBatalInv()">Batalkan</button>'+
+ '<button class="btn danger" id="pvBtnHapus" type="button" onclick="posHapusInv()" style="display:none">Hapus</button>'+
+'</div>'+
+'<div class="pos-ovbody">'+
+ '<div class="panel no-print pos-edit" id="pvPayPanel" style="display:none"></div>'+
+ '<div class="inv-paper" id="posInvPaper"></div>'+
+ '<div class="panel no-print" id="pvKelola"></div>'+
+'</div>';
+  document.body.appendChild(ov);
+
+  const im=document.createElement('div');
+  im.id='posImg';im.className='pos-img';
+  im.innerHTML='<div class="msg" id="posImgMsg"></div><div style="display:flex;gap:8px"><a class="btn primary" id="posImgDl" style="text-decoration:none;display:inline-flex;align-items:center">Unduh JPG</a><button class="btn secondary" type="button" onclick="document.getElementById(\'posImg\').classList.remove(\'on\')">Tutup</button></div><img id="posImgEl" alt="Invoice">';
+  document.body.appendChild(im);
+
+  const cf=document.createElement('div');
+  cf.id='posCf';cf.className='modal';cf.style.zIndex='170';
+  cf.innerHTML='<div class="box"><p id="posCfTxt"></p><div id="posCfIn"></div><div class="actions"><button class="btn secondary" type="button" id="posCfNo">Tidak</button><button class="btn danger" type="button" id="posCfYes">Ya</button></div></div>';
+  document.body.appendChild(cf);
+})();
+
+/* ============ Util ============ */
+const BLN_ID=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+const BLN_EN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function fdt(s,lang){const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||'');return m?(+m[3])+' '+((lang==='EN'?BLN_EN:BLN_ID)[+m[2]-1])+' '+m[1]:'';}
+const num=v=>Number(String(v==null?'':v).replace(/\./g,'').replace(',','.'))||0;
+const qnum=v=>Number(String(v==null?'':v).replace(',','.'))||0;
+const nfmt=n=>nf.format(Math.round(Number(n)||0));
+function setNum(el,n){el.value=n>0?nfmt(n):'';}
+function stTxt(sb,dp){return {belum:'Belum dibayar',dp:'Sebagian / '+(dp||'DP'),lunas:'Lunas',batal:'Dibatalkan',lebih:'Lebih bayar'}[sb]||sb;}
+function stBadge(sb,dp){return '<span class="pos-st '+esc(sb)+'">'+esc(stTxt(sb,dp))+'</span>';}
+function selOpts(list,vf,lf,first,sel){return (first!==null&&first!==undefined?'<option value="">'+esc(first)+'</option>':'')+list.map(x=>'<option value="'+esc(vf(x))+'"'+(String(vf(x))===String(sel)?' selected':'')+'>'+esc(lf(x))+'</option>').join('');}
+const akunOpt=a=>a.k+' \u2014 '+a.n;
+function rekDari(list,k){return (list||[]).find(r=>r.k===k)||null;}
+function rekTeks(r){return r?(r.bank+' '+r.no+(r.an?' a.n. '+r.an:'')):'';}
+const kasOpt=a=>{const r=rekDari(P.data&&P.data.rekening,a.k);return r?(rekTeks(r)+' ('+a.k+')'):akunOpt(a);};
+function konfirm(teks,fn,label,inputHtml){
+  $('posCfTxt').textContent=teks;$('posCfIn').innerHTML=inputHtml||'';
+  const y=$('posCfYes');y.textContent=label||'Ya';
+  const tutup=()=>$('posCf').classList.remove('on');
+  y.onclick=()=>{const v=$('posCfIn').querySelector('input');const val=v?v.value:'';tutup();fn(val);};
+  $('posCfNo').onclick=tutup;$('posCf').classList.add('on');
+}
+function bisaEdit(){return !!(P.data&&P.data.peran&&P.data.peran!=='Pemilik');}
+
+/* ============ Navigasi ============ */
+window.posNav=function(){
+  if(!POS_ADMIN_BOLEH&&document.body.classList.contains('r-admin')){notice('Anda tidak memiliki akses ke halaman ini.',true);return;}
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+  $('page-pos').classList.add('active');
+  document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page==='pos'));
+  document.querySelectorAll('.bn').forEach(b=>b.classList.toggle('active',b.dataset.group==='pos'));
+  $('pageTitle').textContent='POS Diving';
+  window.scrollTo(0,0);
+  muat(()=>{
+    const dis=P.data.peran;
+    if(dis==='Pemilik'&&P.tab==='baru')P.tab='daftar';
+    if(dis==='Admin'&&(P.tab==='paket'||P.tab==='atur'))P.tab='baru';
+    posTab(P.tab);
+  });
+};
+function muat(cb){
+  $('posLoad').style.display='block';
+  rpc('posGetData',[],r=>{
+    $('posLoad').style.display='none';
+    if(!r||!r.pengaturan){galatMuat('Server tidak mengirim data POS (hasil kosong).');return;}
+    P.data=r;peringatan();isiOpsi();if(cb)cb();
+  },e=>{
+    const m=String((e&&e.message)||e||'').replace(/^Error:\s*/,'');
+    if(/SESI_HABIS/.test(m)){if(window.sesiHabis)window.sesiHabis();return;}
+    galatMuat(m);
+  });
+}
+function galatMuat(m){
+  P.data=null;$('posLoad').style.display='none';
+  ['baru','daftar','paket','atur'].forEach(x=>{$('posT-'+x).style.display='none';});
+  const w=$('posWarn');w.style.display='block';w.style.background='#fee2e2';w.style.borderColor='#fca5a5';w.style.color='#7f1d1d';
+  w.innerHTML='Data POS tidak dapat dimuat: <b>'+esc(m||'galat tidak diketahui')+'</b><br>Pastikan Code.gs terbaru (yang berisi blok POS Diving) sudah ditempel dan di-Deploy sebagai <b>versi baru</b> (Deploy &gt; Manage deployments &gt; Edit &gt; New version), lalu muat ulang halaman. <a href="#" id="posRetry" style="color:#7f1d1d;text-decoration:underline">Coba lagi</a>';
+  $('posRetry').onclick=ev=>{ev.preventDefault();window.posNav();};
+}
+function peringatan(){
+  const d=P.data,w=$('posWarn'),msg=[];
+  if(!d.pengaturan.Akun_Pendapatan)msg.push('Akun pendapatan bawaan belum diatur.');
+  if(!d.pengaturan.Akun_Kas&&!d.tebakKas)msg.push('Akun kas/bank bawaan belum diatur.');
+  if(!d.akunPendapatan.length)msg.push('Belum ada akun berkategori Pendapatan di Kode Akun.');
+  if(!d.akunKas.length)msg.push('Belum ada akun berkategori Aset (kas/bank) di Kode Akun.');
+  w.style.background='';w.style.borderColor='';w.style.color='';
+  w.style.display=msg.length?'block':'none';
+  w.textContent=msg.length?(msg.join(' ')+(d.peran==='Operator'?' Atur di tab Pengaturan.':' Minta Operator mengaturnya di POS > Pengaturan.')):'';
+}
+window.posTab=function(t){
+  if(!P.data){muat(()=>window.posTab(t));return;}
+  const peran=P.data.peran;
+  if(peran==='Pemilik'&&t==='baru')t='daftar';
+  if(peran==='Admin'&&(t==='paket'||t==='atur'))t='baru';
+  P.tab=t;
+  document.querySelectorAll('#posTabs button').forEach(b=>{
+    const h=(peran==='Admin'&&(b.dataset.t==='paket'||b.dataset.t==='atur'))||(peran==='Pemilik'&&b.dataset.t==='baru');
+    b.style.display=h?'none':'';b.classList.toggle('on',b.dataset.t===t);
+  });
+  ['baru','daftar','paket','atur'].forEach(x=>{$('posT-'+x).style.display=(x===t)?'':'none';});
+  if(t==='baru')posItemsInit();
+  if(t==='daftar')posMuatDaftar();
+  if(t==='paket')renderPaket();
+  if(t==='atur')isiAtur();
+};
+
+/* ============ Opsi form (OPR, akun, metode) ============ */
+const METODE=['Tunai','Transfer Bank','QRIS','Kartu Kredit/Debit','Online (PayPal dll.)','Lainnya'];
+function isiOpsi(){
+  const d=P.data;
+  const o=$('pfOpr'),oprSel=o.value||P.lastOpr||(d.operator.length===1?d.operator[0].kode:'');
+  o.innerHTML=selOpts(d.operator,x=>x.kode,x=>x.kode+(x.nama?' \u2014 '+x.nama:''),'-- Pilih OPR --',oprSel);
+  const k=$('pfKas'),kasSel=k.value||P.lastKas||d.pengaturan.Akun_Kas||d.tebakKas;
+  k.innerHTML=selOpts(d.akunKas,x=>x.k,kasOpt,'-- Pilih rekening bank / kas --',kasSel);
+  const m=$('pfMetode'),ms=m.value||METODE[0];
+  m.innerHTML=selOpts(METODE.map(x=>({k:x})),x=>x.k,x=>x.k,null,ms);
+  if(!$('pfTgl').value)$('pfTgl').value=d.hariIni;
+  if(!$('pfBayarTgl').value)$('pfBayarTgl').value=d.hariIni;
+  if(!P.editNo&&!$('pfBahasa').dataset.t){$('pfBahasa').value=d.pengaturan.Bahasa;$('pfBahasa').dataset.t='1';}
+  const dp=d.pengaturan.Label_DP||'DP';
+  $('pfBayarChips').innerHTML='<button type="button" class="chip" onclick="posBayarSet(\'dp\')">'+esc(dp)+' diminta</button><button type="button" class="chip" onclick="posBayarSet(\'lunas\')">Lunas</button>';
+}
+
+/* ============ Item invoice ============ */
+function paketAktif(){return ((P.data&&P.data.paket)||[]).filter(p=>p.status==='Aktif');}
+function barisItem(it){
+  it=it||{};
+  const div=document.createElement('div');
+  div.className='pos-item';
+  div.dataset.kode=it.kode||'';div.dataset.akun=it.akun||'';div.dataset.satuan=it.satuan||'';div.dataset.deskripsi=it.deskripsi||'';
+  div.innerHTML=
+   '<div class="pi-head"><span class="pi-no">Item</span><button type="button" class="btn secondary sm pi-del" aria-label="Hapus item">Hapus</button></div>'+
+   '<div class="fr"><label>Paket</label><select class="pi-paket" aria-label="Paket">'+selOpts(paketAktif(),p=>p.kode,p=>p.nama+' \u2014 '+rp(p.harga),'-- Item manual --',it.kode||'')+'</select></div>'+
+   '<div class="fr"><label>Nama layanan *</label><input class="pi-nama" placeholder="Nama layanan" maxlength="150" autocomplete="off" value="'+esc(it.nama||'')+'"></div>'+
+   '<div class="fr"><label>Jumlah</label><input class="pi-qty" inputmode="decimal" placeholder="1" autocomplete="off" value="'+esc(it.qty!==undefined?String(it.qty).replace('.',','):'1')+'"></div>'+
+   '<div class="fr"><label>Harga satuan (Rp)</label><input class="pi-harga" inputmode="numeric" placeholder="0" autocomplete="off" value="'+(it.harga>0?nfmt(it.harga):'')+'"></div>'+
+   '<div class="fr"><label>Subtotal</label><div class="pi-sub">Rp 0</div></div>';
+  return div;
+}
+window.posAddItem=function(it){$('pfItems').appendChild(barisItem(it&&it.nama!==undefined?it:null));hitung();};
+function posItemsInit(){
+  if(!$('pfItems').children.length){window.posAddItem();return;}
+  [].slice.call($('pfItems').children).forEach(r=>{const s=r.querySelector('.pi-paket');s.innerHTML=selOpts(paketAktif(),p=>p.kode,p=>p.nama+' \u2014 '+rp(p.harga),'-- Item manual --',r.dataset.kode||'');});
+}
+function bacaItems(){
+  return [].slice.call($('pfItems').children).map(r=>({
+    kode:r.dataset.kode,akun:r.dataset.akun,satuan:r.dataset.satuan,deskripsi:r.dataset.deskripsi,
+    nama:r.querySelector('.pi-nama').value.trim(),qty:qnum(r.querySelector('.pi-qty').value),harga:num(r.querySelector('.pi-harga').value)
+  }));
+}
+function hitung(){
+  let sub=0;
+  [].slice.call($('pfItems').children).forEach((r,i)=>{
+    const s=Math.round(qnum(r.querySelector('.pi-qty').value)*num(r.querySelector('.pi-harga').value));
+    r.querySelector('.pi-sub').textContent=rp(s);sub+=s;
+    r.querySelector('.pi-no').textContent='Paket / item '+(i+1);
+  });
+  const dsk=Math.min(num($('pfDiskon').value),sub);
+  $('pfTotal').textContent=rp(sub-dsk);
+  $('pfSubTxt').textContent=dsk>0?('Subtotal '+rp(sub)+' \u2212 diskon '+rp(dsk)):'';
+  return sub-dsk;
+}
+$('pfItems').addEventListener('change',ev=>{
+  const t=ev.target;if(!t.classList.contains('pi-paket'))return;
+  const r=t.closest('.pos-item'),p=(P.data.paket||[]).find(x=>x.kode===t.value);
+  if(p){r.dataset.kode=p.kode;r.dataset.akun=p.akun||'';r.dataset.satuan=p.satuan||'';r.dataset.deskripsi=p.deskripsi||'';r.querySelector('.pi-nama').value=p.nama;setNum(r.querySelector('.pi-harga'),p.harga);}
+  else{r.dataset.kode='';r.dataset.akun='';r.dataset.satuan='';r.dataset.deskripsi='';}
+  hitung();
+});
+$('pfItems').addEventListener('input',ev=>{
+  const t=ev.target;
+  if(t.classList.contains('pi-harga'))fmtInput(t);
+  if(t.classList.contains('pi-qty')||t.classList.contains('pi-harga'))hitung();
+});
+$('pfItems').addEventListener('click',ev=>{
+  const b=ev.target.closest('.pi-del');if(!b)return;
+  const box=$('pfItems');b.closest('.pos-item').remove();
+  if(!box.children.length)window.posAddItem();else hitung();
+});
+$('pfDiskon').addEventListener('input',()=>{fmtInput($('pfDiskon'));hitung();});
+['pfDpMinta','pfBayar','ppHarga'].forEach(id=>$(id).addEventListener('input',()=>fmtInput($(id))));
+$('pfKas').addEventListener('change',()=>{P.lastKas=$('pfKas').value;});
+$('pfOpr').addEventListener('change',()=>{P.lastOpr=$('pfOpr').value;});
+
+window.posBayarSet=function(w){
+  const t=hitung();
+  if(w==='lunas')setNum($('pfBayar'),t);
+  else{const dp=num($('pfDpMinta').value);setNum($('pfBayar'),Math.min(dp,t));}
+};
+
+/* ============ Simpan invoice ============ */
+window.posReset=function(){
+  P.editNo='';
+  $('pfForm').reset();
+  $('pfItems').innerHTML='';
+  $('pfEditBar').innerHTML='';
+  $('pfBayarBox').style.display='';
+  $('pfSave').textContent='Simpan Invoice';
+  $('pfTgl').value=P.data.hariIni;$('pfBayarTgl').value=P.data.hariIni;
+  $('pfBahasa').value=P.data.pengaturan.Bahasa;
+  isiOpsi();window.posAddItem();
+};
+window.posSubmit=function(ev){
+  ev.preventDefault();
+  const total=hitung();
+  const jb=num($('pfBayar').value);
+  const d={
+    no:P.editNo,tanggal:$('pfTgl').value,opr:$('pfOpr').value,pelanggan:$('pfNama').value,telepon:$('pfTelp').value,email:$('pfEmail').value,alamat:$('pfAlamat').value,
+    tglLayanan:$('pfTglLay').value,tglLayananAkhir:$('pfTglLay2').value,pax:num($('pfPax').value),bahasa:$('pfBahasa').value,
+    items:bacaItems(),diskon:num($('pfDiskon').value),dpDiminta:num($('pfDpMinta').value),jatuhTempo:$('pfJt').value,catatan:$('pfCatatan').value
+  };
+  if(!P.editNo&&jb>0){
+    if(jb>total){notice('Jumlah diterima melebihi total tagihan.',true);return;}
+    d.bayar={jumlah:jb,tanggal:$('pfBayarTgl').value,metode:$('pfMetode').value,akunKas:$('pfKas').value};
+  }
+  const b=$('pfSave'),lbl=b.textContent;b.disabled=true;b.textContent='Menyimpan...';
+  if(!(d.dpDiminta>0)){notice('DP wajib diisi (nominal rupiah, lebih dari nol).');return;}
+  rpc('posSimpanInvoice',[d],r=>{
+    b.disabled=false;
+    notice(r.message);
+    const was=P.editNo;
+    window.posReset();
+    bukaInvoice(r.no);
+    if(was)P.tab='daftar';
+  },()=>{b.disabled=false;b.textContent=lbl;});
+  // pesan galat ditampilkan oleh rpc bawaan aplikasi
+};
+
+/* ============ Daftar invoice ============ */
+window.posMuatDaftar=function(){
+  const f={q:$('pdQ').value,status:$('pdSt').value,dari:$('pdDari').value,sampai:$('pdSampai').value};
+  rpc('posDaftarInvoice',[f],r=>{
+    P.list=r;
+    const g=r.ringkasan,dp=P.data.pengaturan.Label_DP||'DP';
+    $('pdCards').innerHTML=
+     '<div class="card"><div class="label">Jumlah invoice</div><div class="value">'+nfmt(g.jumlah)+'</div></div>'+
+     '<div class="card"><div class="label">Total tagihan (aktif)</div><div class="value">'+rp(g.tagihan)+'</div></div>'+
+     '<div class="card"><div class="label">Sudah diterima (bersih)</div><div class="value">'+rp(g.diterima)+'</div></div>'+
+     '<div class="card"><div class="label">Sisa tagihan</div><div class="value">'+rp(g.sisa)+'</div></div>';
+    $('pdBody').innerHTML=r.rows.length?r.rows.map(x=>
+      '<tr class="'+(x.status==='Batal'?'void':'')+'"><td data-label="No. Invoice"><b>'+esc(x.no)+'</b></td><td data-label="Tanggal">'+tglId(x.tanggal)+'</td><td data-label="Pelanggan">'+esc(x.pelanggan)+(x.pax?' ('+x.pax+' pax)':'')+(x.isi?'<div class="muted">Data peserta: '+x.isi+(x.pax?'/'+x.pax:'')+'</div>':'')+'</td>'+
+      '<td data-label="Kegiatan">'+(x.tglLayanan?tglId(x.tglLayanan):'-')+'</td><td class="num" data-label="Total">'+rp(x.total)+'</td><td class="num" data-label="Diterima">'+rp(x.net)+'</td><td class="num" data-label="Sisa">'+rp(x.sisa)+'</td>'+
+      '<td data-label="Status">'+stBadge(x.statusBayar,dp)+'</td><td class="act"><button class="btn sm primary" type="button" onclick="posBuka(\''+esc(x.no)+'\')">Lihat / Cetak</button></td></tr>').join('')
+      :'<tr><td class="empty" colspan="9">Belum ada invoice.</td></tr>';
+    $('pdInfo').textContent=r.total>r.rows.length?('Menampilkan '+r.rows.length+' dari '+r.total+' invoice terbaru. Persempit dengan pencarian atau tanggal.'):'';
+  });
+};
+window.posBuka=function(no){bukaInvoice(no);};
+
+/* ============ Paket ============ */
+function renderPaket(){
+  const d=P.data;
+  $('ppAkun').innerHTML=selOpts(d.akunPendapatan,x=>x.k,akunOpt,'-- Ikuti akun bawaan --',$('ppAkun').value);
+  const nm={};d.akunPendapatan.forEach(a=>nm[a.k]=a.n);
+  $('ppBody').innerHTML=d.paket.length?d.paket.map((p,i)=>
+    '<tr><td data-label="Kode">'+esc(p.kode)+'</td><td data-label="Nama paket"><b>'+esc(p.nama)+'</b>'+(p.deskripsi?'<div class="muted">'+esc(p.deskripsi)+'</div>':'')+'</td><td data-label="Kategori">'+esc(p.kategori||'-')+'</td>'+
+    '<td class="num" data-label="Harga">'+rp(p.harga)+(p.satuan?' / '+esc(p.satuan):'')+'</td><td data-label="Akun">'+(p.akun?esc(p.akun+' \u2014 '+(nm[p.akun]||'')):'<span class="muted">bawaan</span>')+'</td>'+
+    '<td data-label="Status"><span class="pill'+(p.status==='Aktif'?'':' off')+'">'+esc(p.status)+'</span></td><td class="act pos-edit"><button class="btn sm secondary" type="button" onclick="posEditPaket('+i+')">Edit</button></td></tr>').join('')
+    :'<tr><td class="empty" colspan="7">Belum ada paket. Tambahkan paket di atas, atau ketik item manual saat membuat invoice.</td></tr>';
+}
+window.posResetPaket=function(){$('ppForm').reset();$('ppKode').value='';$('ppJudul').textContent='Tambah paket layanan';};
+window.posEditPaket=function(i){
+  const p=P.data.paket[i];if(!p)return;
+  $('ppKode').value=p.kode;$('ppNama').value=p.nama;$('ppKat').value=p.kategori;$('ppSatuan').value=p.satuan;setNum($('ppHarga'),p.harga);
+  $('ppAkun').value=p.akun;$('ppDesk').value=p.deskripsi;$('ppStatus').value=p.status;
+  $('ppJudul').textContent='Edit paket '+p.kode;window.scrollTo(0,0);
+};
+window.posSavePaket=function(ev){
+  ev.preventDefault();
+  const d={kode:$('ppKode').value,nama:$('ppNama').value,kategori:$('ppKat').value,satuan:$('ppSatuan').value,harga:num($('ppHarga').value),akun:$('ppAkun').value,deskripsi:$('ppDesk').value,status:$('ppStatus').value};
+  rpc('posSimpanPaket',[d],r=>{notice(r.message);window.posResetPaket();muat(renderPaket);});
+};
+
+/* ============ Pengaturan ============ */
+function isiAtur(){
+  const d=P.data,s=d.pengaturan;
+  $('paPend').innerHTML=selOpts(d.akunPendapatan,x=>x.k,akunOpt,'-- Pilih akun pendapatan --',s.Akun_Pendapatan||d.tebakPendapatan);
+  $('paKas').innerHTML=selOpts(d.akunKas,x=>x.k,kasOpt,'-- Pilih rekening bank / kas --',s.Akun_Kas||d.tebakKas);
+  $('paRef').innerHTML=selOpts(d.akunRefund,x=>x.k,akunOpt,'-- Kurangi akun pendapatan paket --',s.Akun_Refund);
+  $('paPrefix').value=s.Prefix_Invoice;$('paLabel').value=s.Label_DP;$('paBhs').value=s.Bahasa;
+  $('paRek').value=s.Rekening||'';$('paTtd').value=s.Penandatangan;$('paInfo').value=s.Info_Pembayaran;$('paPutupID').value=s.Penutup_ID;$('paPutupEN').value=s.Penutup_EN;
+  $('paSyID').value=s.Syarat_ID;$('paSyEN').value=s.Syarat_EN;$('paPesID').value=s.Peserta_ID;$('paPesEN').value=s.Peserta_EN;$('paUrl').value=s.Url_Aplikasi||'';$('paTamu').value=s.Url_Tamu||'';
+  const ro=d.peran!=='Operator';
+  document.querySelectorAll('#paForm input,#paForm select,#paForm textarea').forEach(e=>{e.disabled=ro;});
+}
+window.posBawaan=function(b){if(P.data.peran!=='Operator')return;$(b==='EN'?'paSyEN':'paSyID').value=P.data.syaratBawaan[b];};
+window.posBawaanPes=function(b,id){if(P.data.peran!=='Operator')return;$(id).value=P.data.syaratBawaan[b];};
+window.posSaveAtur=function(ev){
+  ev.preventDefault();
+  const d={Akun_Pendapatan:$('paPend').value,Akun_Kas:$('paKas').value,Akun_Refund:$('paRef').value,Prefix_Invoice:$('paPrefix').value,Label_DP:$('paLabel').value,Bahasa:$('paBhs').value,
+   Penandatangan:$('paTtd').value,Info_Pembayaran:$('paInfo').value,Penutup_ID:$('paPutupID').value,Penutup_EN:$('paPutupEN').value,Rekening:$('paRek').value,Syarat_ID:$('paSyID').value,Syarat_EN:$('paSyEN').value,Peserta_ID:$('paPesID').value,Peserta_EN:$('paPesEN').value,Url_Aplikasi:$('paUrl').value,Url_Tamu:$('paTamu').value};
+  rpc('posSimpanPengaturan',[d],r=>{notice(r.message);muat(isiAtur);});
+};
+
+/* ============ Invoice: tampil ============ */
+const TX={
+ ID:{title:'INVOICE',no:'No. Invoice',tgl:'Tanggal',jt:'Pelunasan paling lambat',bill:'Ditagihkan kepada',svc:'Detail layanan',act:'Tanggal kegiatan',pax:'Jumlah peserta',tel:'Telp / WA',em:'Email',
+  peserta:'Data peserta',pesTxt:'Scan QR ini untuk membaca persetujuan peserta dan mengisi data diri (nama, asal negara, paspor, kontak). Mohon diisi sebelum kegiatan.',thNo:'No',thD:'Layanan',thQ:'Jumlah',thP:'Harga',thA:'Total',sub:'Subtotal',dsk:'Diskon',tot:'Total tagihan',paid:'Sudah dibayar',bal:'Sisa tagihan',hist:'Riwayat pembayaran',
+  pay:'Informasi pembayaran',term:'Ketentuan pembayaran',note:'Catatan',tnc:'Syarat & Ketentuan',cust:'Pelanggan',iss:'Hormat kami',
+  st:{belum:'BELUM DIBAYAR',lunas:'LUNAS',batal:'DIBATALKAN',lebih:'LEBIH BAYAR'},typ:{Pelunasan:'Pelunasan',Refund:'Refund'},sep:' sd ',pxu:' orang'},
+ EN:{title:'INVOICE',no:'Invoice No.',tgl:'Date',jt:'Balance due by',bill:'Bill to',svc:'Service details',act:'Activity date',pax:'Participants',tel:'Phone / WA',em:'Email',
+  peserta:'Participant details',pesTxt:'Scan this QR code to read the participant agreement and fill in your details (name, country, passport, contact). Please complete it before the activity.',thNo:'No',thD:'Service',thQ:'Qty',thP:'Price',thA:'Amount',sub:'Subtotal',dsk:'Discount',tot:'Total',paid:'Paid',bal:'Balance due',hist:'Payment history',
+  pay:'Payment information',term:'Payment terms',note:'Notes',tnc:'Terms & Conditions',cust:'Customer',iss:'Sincerely',
+  st:{belum:'UNPAID',lunas:'PAID',batal:'CANCELLED',lebih:'OVERPAID'},typ:{Pelunasan:'Balance payment',Refund:'Refund'},sep:' to ',pxu:' pax'}
+};
+function terminTxt(d,t){
+  const en=d.bahasa==='EN',jt=d.jatuhTempo?fdt(d.jatuhTempo,d.bahasa):'';
+  const dp=d.labelDp;
+  if(d.dpDiminta>0&&d.dpDiminta<d.total){
+    const sisa=d.total-d.dpDiminta;
+    return en?(dp+' of '+rp(d.dpDiminta)+' is payable upon booking. The remaining '+rp(sisa)+' is due '+(jt?'by '+jt:'before the activity starts')+'.')
+             :(dp+' sebesar '+rp(d.dpDiminta)+' dibayarkan saat pemesanan. Sisa '+rp(sisa)+' dilunasi '+(jt?'paling lambat '+jt:'sebelum kegiatan dimulai')+'.');
+  }
+  return en?('Full payment of '+rp(d.total)+' is due '+(jt?'by '+jt:'before the activity starts')+'.'):('Pembayaran penuh sebesar '+rp(d.total)+' dilunasi '+(jt?'paling lambat '+jt:'sebelum kegiatan dimulai')+'.');
+}
+function syaratHtml(txt){
+  const lines=String(txt||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+  let out='',open=false;
+  lines.forEach(l=>{
+    if(l.indexOf('##')===0){if(open){out+='</ol>';open=false;}out+='<div class="sh">'+esc(l.replace(/^#+\s*/,''))+'</div>';}
+    else{if(!open){out+='<ol>';open=true;}out+='<li>'+esc(l)+'</li>';}
+  });
+  if(open)out+='</ol>';
+  return out;
+}
+function renderInvoice(d){
+  const en=d.bahasa==='EN',t=TX[d.bahasa]||TX.ID,F=x=>fdt(x,d.bahasa);
+  const stLabel=d.statusBayar==='dp'?(en?d.labelDp.toUpperCase()+' RECEIVED':d.labelDp.toUpperCase()+' DITERIMA'):t.st[d.statusBayar];
+  const aktif=d.bayar.filter(p=>p.status!=='Batal');
+  const tglKeg=d.tglLayanan?(F(d.tglLayanan)+(d.tglLayananAkhir&&d.tglLayananAkhir!==d.tglLayanan?t.sep+F(d.tglLayananAkhir):'')):'';
+  const typ=j=>j==='DP'?d.labelDp:(t.typ[j]||j);
+  const infoTeks=d.infoBayar||(d.rekening||[]).map(r=>r.bank+' \u2022 '+r.no+(r.an?(d.bahasa==='EN'?' a/n ':' a.n. ')+r.an:'')).join('\n');
+  const info=infoTeks?'<div class="inv-sec"><h4>'+t.pay+'</h4><div class="inv-pre">'+esc(infoTeks)+'</div></div>':'';
+  return ''+
+  '<div class="inv-head"><div class="inv-brand"><svg aria-hidden="true"><use href="#appicon"/></svg><div><div class="nm">'+esc(d.profil.nama||'')+'</div><div class="ad">'+esc([d.profil.alamat,[d.profil.telepon,d.profil.email].filter(Boolean).join(' | ')].filter(Boolean).join('\n'))+'</div></div></div>'+
+  '<div class="inv-title"><div class="t">'+t.title+'</div><div class="no">'+esc(d.no)+'</div><div class="inv-stamp '+esc(d.statusBayar)+'">'+esc(stLabel)+'</div></div></div>'+
+  '<div class="inv-two"><div class="inv-box"><h4>'+t.bill+'</h4><div class="big">'+esc(d.pelanggan)+'</div>'+
+    [d.telepon?t.tel+': '+esc(d.telepon):'',d.email?t.em+': '+esc(d.email):'',d.alamat?esc(d.alamat):''].filter(Boolean).join('<br>')+'</div>'+
+  '<div class="inv-box"><h4>'+t.svc+'</h4><div class="inv-kv"><span>'+t.no+'</span><span>'+esc(d.no)+'</span><span>'+t.tgl+'</span><span>'+F(d.tanggal)+'</span>'+
+    (tglKeg?'<span>'+t.act+'</span><span>'+esc(tglKeg)+'</span>':'')+(d.pax?'<span>'+t.pax+'</span><span>'+d.pax+t.pxu+'</span>':'')+(d.jatuhTempo?'<span>'+t.jt+'</span><span><b>'+F(d.jatuhTempo)+'</b></span>':'')+'</div></div></div>'+
+  '<div class="inv-row h"><div>'+t.thNo+'</div><div>'+t.thD+'</div><div class="c-q">'+t.thQ+'</div><div class="c-p">'+t.thP+'</div><div class="c-a">'+t.thA+'</div></div>'+
+  d.items.map((it,i)=>'<div class="inv-row"><div>'+(i+1)+'</div><div><b>'+esc(it.nama)+'</b>'+(it.deskripsi?'<div class="inv-sm">'+esc(it.deskripsi)+'</div>':'')+'</div><div class="c-q">'+esc(String(it.qty).replace('.',','))+(it.satuan?' '+esc(it.satuan):'')+'</div><div class="c-p">'+rp(it.harga)+'</div><div class="c-a">'+rp(Math.round(it.qty*it.harga))+'</div></div>').join('')+
+  '<div class="inv-tot"><div><span>'+t.sub+'</span><span>'+rp(d.subtotal)+'</span></div>'+(d.diskon>0?'<div><span>'+t.dsk+'</span><span>\u2212'+rp(d.diskon)+'</span></div>':'')+
+   '<div class="gt"><span>'+t.tot+'</span><span>'+rp(d.total)+'</span></div><div><span>'+t.paid+'</span><span>'+rp(d.net)+'</span></div><div class="bal"><span>'+t.bal+'</span><span>'+rp(d.sisa)+'</span></div></div>'+
+  (aktif.length?'<div class="inv-sec"><h4>'+t.hist+'</h4>'+aktif.map(p=>'<div class="inv-pay"><span>'+F(p.tanggal)+'</span><span>'+esc(typ(p.jenis))+'</span><span class="m">'+esc(p.metode)+(rekDari(d.rekening,p.akunKas)?' \u2022 '+esc(rekDari(d.rekening,p.akunKas).bank):'')+'</span><span class="n">'+(p.jenis==='Refund'?'\u2212':'')+rp(p.jumlah)+'</span></div>').join('')+'</div>':'')+
+  (d.status!=='Batal'?'<div class="inv-sec"><h4>'+t.term+'</h4><div>'+esc(terminTxt(d,t))+'</div></div>':'')+
+  info+
+  (d.catatan?'<div class="inv-sec"><h4>'+t.note+'</h4><div class="inv-pre">'+esc(d.catatan)+'</div></div>':'')+
+  (d.linkForm&&d.status!=='Batal'&&d.net>0?'<div class="inv-sec"><h4>'+t.peserta+'</h4><div class="inv-qrflex"><div class="inv-qr" id="posQrBox"></div><div style="font-size:11.5px">'+t.pesTxt+'</div></div></div>':'')+
+  '<div class="inv-sec"><h4>'+t.tnc+'</h4><div class="inv-tnc">'+syaratHtml(d.syarat)+'</div></div>'+
+  '<div class="inv-sign"><div><div class="ln"></div><div>'+t.cust+'<br><b>'+esc(d.pelanggan)+'</b></div></div><div><div class="ln"></div><div>'+t.iss+'<br><b>'+esc(d.penandatangan||d.profil.nama||'')+'</b></div></div></div>'+
+  (d.penutup?'<div class="inv-foot">'+esc(d.penutup)+'</div>':'');
+}
+function bukaInvoice(no){
+  rpc('posDetailInvoice',[no],d=>{
+    P.det=d;
+    const hb=$('pvBtnHapus');if(hb)hb.style.display=(P.data&&(P.data.peran==='Operator'||P.data.peran==='Pemilik'))?'':'none';
+    const paper=$('posInvPaper');
+    paper.innerHTML=renderInvoice(d);
+    paper.classList.toggle('narrow',window.innerWidth<640);
+    const qb=$('posQrBox');if(qb)qrKe(qb,d.linkForm);
+    $('posOv').classList.add('on');$('posOv').scrollTop=0;
+    $('pvPayPanel').style.display='none';
+    const can=bisaEdit();
+    $('pvBtnBayar').style.display=(can&&d.status!=='Batal'&&d.sisa>0)?'':'none';
+    $('pvBtnRefund').style.display=(can&&d.net>0)?'':'none';
+    $('pvBtnEdit').style.display=(can&&d.status!=='Batal')?'':'none';
+    $('pvBtnBatal').style.display=(can&&d.status!=='Batal')?'':'none';
+    const dp=d.labelDp;
+    $('pvKelola').innerHTML='<h3 style="margin:0 0 6px">Pembayaran tercatat</h3>'+(d.bayar.length?d.bayar.map(p=>
+      '<div class="pos-payrow'+(p.status==='Batal'?' void':'')+'"><span><b>'+esc(p.jenis==='DP'?dp:p.jenis)+'</b> \u2022 '+tglId(p.tanggal)+' \u2022 '+esc(p.metode)+(rekDari(d.rekening,p.akunKas)?' \u2022 '+esc(rekTeks(rekDari(d.rekening,p.akunKas))):(p.akunKas?' \u2022 akun '+esc(p.akunKas):''))+' \u2022 '+esc(p.id)+(p.status==='Batal'?' (batal)':'')+'</span><span style="white-space:nowrap">'+(p.jenis==='Refund'?'\u2212':'')+rp(p.jumlah)+
+      (can?' <button class="btn sm danger pos-edit" type="button" onclick="posBatalBayar(\''+esc(p.id)+'\')">Batalkan</button>':'')+'</span></div>').join(''):'<p class="muted" style="margin:0">Belum ada pembayaran.</p>')+
+      panelBooking(d,can)+panelPeserta(d,can)+
+      (d.status==='Batal'?'<p class="muted" style="margin:10px 0 0">Invoice dibatalkan'+(d.alasanBatal?': '+esc(d.alasanBatal):'')+'. Pembayaran yang sudah masuk tetap menjadi pendapatan kecuali di-refund.</p>':'');
+  });
+}
+window.posTutup=function(){$('posOv').classList.remove('on');if(P.tab==='daftar')window.posMuatDaftar();};
+
+/* ============ Pembayaran & refund ============ */
+window.posFormBayar=function(mode){
+  const d=P.det,pn=$('pvPayPanel'),dp=d.labelDp,ref=(mode==='Refund');
+  const jenisOpt=ref?'<option value="Refund">Refund '+esc(dp)+' / pembayaran</option>':'<option value="DP"'+(d.net<=0?' selected':'')+'>'+esc(dp)+'</option><option value="Pelunasan"'+(d.net>0?' selected':'')+'>Pelunasan / pembayaran lanjutan</option>';
+  const maks=ref?d.net:d.sisa;
+  pn.innerHTML='<h3 style="margin:0 0 10px">'+(ref?'Refund ke pelanggan':'Terima pembayaran')+'</h3>'+
+   '<div class="grid">'+
+   '<div class="field"><label for="ppJenis">Jenis</label><select id="ppJenis">'+jenisOpt+'</select></div>'+
+   '<div class="field"><label for="ppTgl">Tanggal</label><input type="date" id="ppTgl" value="'+esc(P.data.hariIni)+'"></div>'+
+   '<div class="field"><label for="ppJml">Jumlah (Rp) *</label><input id="ppJml" inputmode="numeric" autocomplete="off" placeholder="0"><div class="chips" style="margin-top:0"><button type="button" class="chip" id="ppMaks">'+(ref?'Refund semua':'Lunasi sisa')+' ('+rp(maks)+')</button></div></div>'+
+   '<div class="field"><label for="ppMetode">Metode</label><select id="ppMetode">'+selOpts(METODE.map(x=>({k:x})),x=>x.k,x=>x.k,null,METODE[0])+'</select></div>'+
+   '<div class="field"><label for="ppKas2">'+(ref?'Dibayarkan dari rekening bank / kas *':'Masuk ke rekening bank / kas *')+'</label><select id="ppKas2">'+selOpts(P.data.akunKas,x=>x.k,kasOpt,'-- Pilih rekening bank / kas --',P.lastKas||P.data.pengaturan.Akun_Kas||P.data.tebakKas)+'</select></div>'+
+   '<div class="field"><label for="ppOpr2">OPR *</label><select id="ppOpr2">'+selOpts(P.data.operator,x=>x.kode,x=>x.kode+(x.nama?' \u2014 '+x.nama:''),'-- Pilih OPR --',P.lastOpr||(P.data.operator.length===1?P.data.operator[0].kode:''))+'</select></div>'+
+   '<div class="field full"><label for="ppCat">Catatan (opsional)</label><input id="ppCat" maxlength="200" autocomplete="off"></div>'+
+   '</div>'+(ref?'<p class="muted" style="margin:8px 0 0">Refund mengurangi pendapatan dan kas pada tanggal yang dipilih.</p>':'')+
+   '<div class="actions"><button class="btn secondary" type="button" onclick="document.getElementById(\'pvPayPanel\').style.display=\'none\'">Batal</button><button class="btn primary" type="button" id="ppSimpan">Simpan</button></div>';
+  pn.style.display='block';
+  $('ppJml').addEventListener('input',()=>fmtInput($('ppJml')));
+  $('ppMaks').onclick=()=>setNum($('ppJml'),maks);
+  $('ppSimpan').onclick=()=>{
+    const b=$('ppSimpan');b.disabled=true;
+    const x={no:d.no,jenis:$('ppJenis').value,tanggal:$('ppTgl').value,jumlah:num($('ppJml').value),metode:$('ppMetode').value,akunKas:$('ppKas2').value,opr:$('ppOpr2').value,catatan:$('ppCat').value};
+    P.lastKas=x.akunKas||P.lastKas;P.lastOpr=x.opr||P.lastOpr;
+    rpc('posTambahPembayaran',[x],r=>{b.disabled=false;notice(r.message);bukaInvoice(d.no);},()=>{b.disabled=false;});
+  };
+  pn.scrollIntoView({block:'start'});
+};
+window.posBatalBayar=function(id){
+  konfirm('Batalkan pembayaran '+id+'? Jurnalnya ikut ditandai Batal dan tidak masuk laporan.',()=>{
+    rpc('posBatalPembayaran',[id],r=>{notice(r.message);bukaInvoice(P.det.no);});
+  },'Ya, batalkan');
+};
+window.posHapusInv=function(){
+  const d=P.det;
+  konfirm('Hapus invoice '+d.no+'? Invoice akan dihapus permanen dan tidak bisa dikembalikan.'+((d.bayar||[]).length?' Semua pembayarannya ('+d.bayar.length+') beserta jurnalnya juga ikut terhapus dari pembukuan.':''),
+    ()=>{rpc('posHapusInvoice',[d.no],r=>{notice(r.message);window.posTutup();});},'Ya, hapus invoice');
+};
+window.posBatalInv=function(){
+  const d=P.det;
+  konfirm('Batalkan invoice '+d.no+'?'+(d.net>0?' Pembayaran Rp '+nfmt(d.net)+' yang sudah masuk tetap menjadi pendapatan (DP hangus). Gunakan Refund bila dikembalikan ke pelanggan.':''),
+    v=>{rpc('posBatalInvoice',[d.no,v],r=>{notice(r.message);bukaInvoice(d.no);});},'Ya, batalkan invoice','<div class="field" style="margin-top:10px"><label for="posCfAlasan">Alasan (opsional)</label><input id="posCfAlasan" maxlength="150" autocomplete="off"></div>');
+};
+
+/* ============ QR & data peserta ============ */
+function qrSvg(url,cb){
+  const mk=()=>{try{const q=window.qrcode(0,'M');q.addData(url);q.make();cb(q.createSvgTag(4,2));}catch(e){cb(null);}};
+  if(window.qrcode){mk();return;}
+  const s=document.createElement('script');
+  s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
+  s.onload=mk;s.onerror=()=>cb(null);document.head.appendChild(s);
+}
+function qrKe(el,url){
+  qrSvg(url,svg=>{
+    if(svg){el.innerHTML=svg;const v=el.querySelector('svg');if(v){v.setAttribute('width','100%');v.setAttribute('height','100%');}}
+    else el.innerHTML='<img alt="QR" crossorigin="anonymous" src="https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=4&data='+encodeURIComponent(url)+'">';
+  });
+}
+function panelBooking(d,can){
+  let h='<h3 style="margin:18px 0 6px">Link booking (pelanggan isi data &amp; bukti DP)</h3>';
+  if(d.linkBooking){
+    h+='<p class="muted" style="margin:0">Kirim link ini ke pelanggan. Pelanggan mengisi data diri dan mengunggah bukti DP, lalu data masuk ke invoice ini.</p><div class="pos-qrlink">'+esc(d.linkBooking)+'</div>'+
+       '<div class="actions" style="margin-top:0"><button class="btn sm primary" type="button" onclick="posSalinBooking()">Salin link</button></div>';
+  }else{
+    h+='<p class="muted">Link booking belum tersedia. Simpan invoice ini dulu.</p>';
+  }
+  if(d.bookingMasuk&&d.bookingMasuk.length){
+    h+='<p style="margin:10px 0 4px"><b>Bukti DP dari pelanggan:</b></p>'+d.bookingMasuk.map(x=>'<div class="muted">'+esc(x.tgl)+' &middot; <a href="'+esc(x.url)+'" target="_blank" rel="noopener">Lihat bukti</a></div>').join('');
+  }
+  return h;
+}
+window.posSalinBooking=function(){
+  const u=P.det&&P.det.linkBooking;if(!u)return;
+  try{navigator.clipboard.writeText(u).then(()=>notice('Link booking disalin.'),()=>notice('Gagal menyalin, salin manual.'));}catch(e){notice('Gagal menyalin, salin manual.');}
+};
+function panelPeserta(d,can){
+  let h='<h3 style="margin:18px 0 6px">Form data peserta (QR)</h3>';
+  if(d.linkForm){
+    h+='<p class="muted" style="margin:0">Pelanggan membuka link/QR ini, membaca persetujuan (5 poin), mencentang setuju, lalu mengisi data diri.</p><div class="pos-qrlink">'+esc(d.linkForm)+'</div>'+
+       '<div class="actions" style="margin-top:0"><button class="btn sm primary" type="button" onclick="posSalinLink()">Salin link</button>'+
+       '<button class="btn sm primary" type="button" onclick="posWaLink()">Kirim via WhatsApp</button>'+
+       '<button class="btn sm secondary" type="button" onclick="posUnduhQr()">Unduh QR</button>'+
+       (can&&d.status!=='Batal'?'<button class="btn sm secondary pos-edit" type="button" onclick="posBuatLink(true)">Buat ulang link</button>':'')+'</div>';
+  }else if(d.linkAda){
+    h+='<p class="muted">Link sudah dibuat tetapi alamat web app belum terdeteksi. Isi &ldquo;Alamat web app untuk QR&rdquo; di tab Pengaturan.</p>';
+  }else if(can&&d.status!=='Batal'){
+    h+='<p class="muted" style="margin:0 0 8px">Link/QR dibuat otomatis saat pembayaran pertama diterima. Untuk invoice ini belum ada.</p><button class="btn sm primary pos-edit" type="button" onclick="posBuatLink(false)">Buat link &amp; QR</button>';
+  }else h+='<p class="muted">Belum ada link.</p>';
+  h+='<h3 style="margin:18px 0 6px">Data peserta terkirim ('+d.peserta.length+(d.pax?' dari '+d.pax+' pax':'')+')</h3>';
+  h+=d.peserta.length?d.peserta.map(p=>
+    '<div class="pos-payrow" style="align-items:flex-start"><span><b>'+esc(p.nama)+'</b> ('+esc(p.panggilan)+') \u2022 '+esc(p.negara)+'<br><span class="muted">Paspor '+esc(p.paspor)+' \u2022 '+esc(p.hp)+' \u2022 '+esc(p.email)+'<br>Setuju: '+esc(p.setuju)+'</span></span>'+
+    (can?'<button class="btn sm danger pos-edit" type="button" onclick="posHapusPes(\''+esc(p.id)+'\')">Hapus</button>':'')+'</div>').join('')
+    :'<p class="muted" style="margin:0">Belum ada peserta yang mengisi.</p>';
+  return h;
+}
+window.posBuatLink=function(ulang){
+  const go=()=>rpc('posBuatLinkForm',[P.det.no,!!ulang],r=>{notice(r.message);bukaInvoice(P.det.no);});
+  if(ulang)konfirm('Buat ulang link? QR lama (yang sudah dikirim ke pelanggan) tidak akan berlaku lagi.',go,'Ya, buat ulang');else go();
+};
+window.posHapusPes=function(id){konfirm('Hapus data peserta ini?',()=>rpc('posHapusPeserta',[id],r=>{notice(r.message);bukaInvoice(P.det.no);}),'Ya, hapus');};
+window.posSalinLink=function(){
+  const u=P.det&&P.det.linkForm;if(!u)return;
+  const fb=()=>{try{const t=document.createElement('textarea');t.value=u;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();const ok=document.execCommand('copy');t.remove();if(ok){notice('Link disalin.');return;}}catch(e){}window.prompt('Salin link berikut:',u);};
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u).then(()=>notice('Link disalin.'),fb);return;}}catch(e){}
+  fb();
+};
+window.posWaLink=function(){
+  const d=P.det;if(!d||!d.linkForm)return;
+  let tel=String(d.telepon||'').replace(/[^\d+]/g,'');
+  if(tel.charAt(0)==='+')tel=tel.substring(1);else if(tel.charAt(0)==='0')tel='62'+tel.substring(1);
+  tel=tel.replace(/\D/g,'');
+  const en=d.bahasa==='EN',nm=d.profil.nama||'';
+  const msg=en?('Hello '+d.pelanggan+',\nyour '+d.labelDp+' for invoice '+d.no+(nm?' ('+nm+')':'')+' has been received. Please open the link below to read the participant agreement and fill in your details:\n'+d.linkForm+'\nThank you.')
+              :('Halo '+d.pelanggan+',\n'+d.labelDp+' untuk invoice '+d.no+(nm?' ('+nm+')':'')+' sudah kami terima. Mohon buka link berikut untuk membaca persetujuan dan mengisi data peserta:\n'+d.linkForm+'\nTerima kasih.');
+  window.open('https://wa.me/'+tel+'?text='+encodeURIComponent(msg),'_blank');
+};
+window.posUnduhQr=function(){
+  const d=P.det;if(!d||!d.linkForm)return;
+  qrSvg(d.linkForm,svg=>{
+    if(!svg){notice('Modul QR tidak dapat dimuat (periksa koneksi). Gunakan Salin link.',true);return;}
+    const img=new Image();
+    img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=720;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,720,720);g.drawImage(img,0,0,720,720);
+      c.toBlob(b=>{if(b)tampilGambar(URL.createObjectURL(b),'QR-'+d.no+'.png');},'image/png');};
+    img.onerror=()=>notice('Gagal membuat gambar QR.',true);
+    img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+  });
+};
+
+/* ============ Edit invoice ============ */
+window.posEdit=function(){
+  const d=P.det;if(!d)return;
+  $('posOv').classList.remove('on');
+  P.editNo=d.no;
+  window.posTab('baru');
+  $('pfEditBar').innerHTML='<div class="editbar"><span>Mengedit invoice '+esc(d.no)+'. Pembayaran yang sudah masuk tidak berubah.</span><a id="pfEditCancel">Batal edit</a></div>';
+  $('pfEditCancel').onclick=()=>window.posReset();
+  $('pfTgl').value=d.tanggal;$('pfOpr').value=d.opr;$('pfNama').value=d.pelanggan;$('pfTelp').value=d.telepon;$('pfEmail').value=d.email;$('pfAlamat').value=d.alamat;
+  $('pfTglLay').value=d.tglLayanan;$('pfTglLay2').value=d.tglLayananAkhir;$('pfPax').value=d.pax||'';$('pfBahasa').value=d.bahasa;
+  $('pfItems').innerHTML='';
+  d.items.forEach(it=>window.posAddItem(it));
+  setNum($('pfDiskon'),d.diskon);setNum($('pfDpMinta'),d.dpDiminta);$('pfJt').value=d.jatuhTempo;$('pfCatatan').value=d.catatan;
+  $('pfBayarBox').style.display='none';$('pfSave').textContent='Simpan Perubahan';
+  hitung();window.scrollTo(0,0);
+};
+
+/* ============ Cetak, JPG, WhatsApp ============ */
+window.posCetak=function(){
+  const p=$('posInvPaper'),nar=p.classList.contains('narrow');
+  p.classList.remove('narrow');document.body.classList.add('pos-printing');
+  const done=()=>{document.body.classList.remove('pos-printing');if(nar)p.classList.add('narrow');window.removeEventListener('afterprint',done);};
+  window.addEventListener('afterprint',done);
+  setTimeout(()=>{try{window.print();}catch(e){notice('Cetak tidak tersedia di peramban ini.',true);}setTimeout(done,1500);},60);
+};
+function tampilGambar(url,nama){
+  $('posImgEl').src=url;const a=$('posImgDl');a.href=url;a.download=nama;
+  $('posImgMsg').textContent='Gambar siap. Jika unduhan tidak mulai, tekan lama gambar (atau klik kanan) lalu pilih simpan.';
+  $('posImg').classList.add('on');
+}
+window.posJpg=function(){
+  const el=$('posInvPaper');if(!el||!P.det)return;
+  const nama=P.det.no+'.jpg';
+  const qb=$('posQrBox');if(qb&&!qb.firstChild){notice('QR masih dimuat, coba lagi sebentar.',true);return;}
+  const go=()=>{
+    busy(true);
+    window.html2canvas(el,{scale:2,backgroundColor:'#ffffff',useCORS:true,windowWidth:900,
+      onclone:doc=>{const p=doc.getElementById('posInvPaper');if(p){p.classList.remove('narrow');p.style.width='794px';p.style.maxWidth='794px';p.style.boxShadow='none';}}})
+    .then(c=>{busy(false);c.toBlob(b=>{if(!b){notice('Gagal membuat gambar.',true);return;}tampilGambar(URL.createObjectURL(b),nama);},'image/jpeg',0.92);})
+    .catch(e=>{busy(false);notice('Gagal membuat gambar: '+((e&&e.message)||e)+'. Gunakan Cetak / PDF.',true);});
+  };
+  if(window.html2canvas){go();return;}
+  const s=document.createElement('script');
+  s.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+  s.onload=go;s.onerror=()=>notice('Modul gambar tidak dapat dimuat (periksa koneksi). Gunakan Cetak / PDF.',true);
+  document.head.appendChild(s);
+};
+window.posWa=function(){
+  const d=P.det;if(!d)return;
+  let tel=String(d.telepon||'').replace(/[^\d+]/g,'');
+  if(tel.charAt(0)==='+')tel=tel.substring(1);else if(tel.charAt(0)==='0')tel='62'+tel.substring(1);
+  tel=tel.replace(/\D/g,'');
+  const en=d.bahasa==='EN',nm=d.profil.nama||'';
+  const msg=en?('Hello '+d.pelanggan+',\nhere is your invoice '+d.no+(nm?' from '+nm:'')+'.\nTotal: '+rp(d.total)+'\nPaid: '+rp(d.net)+'\nBalance due: '+rp(d.sisa)+(d.jatuhTempo?'\nDue date: '+fdt(d.jatuhTempo,'EN'):'')+'\nThank you.')
+              :('Halo '+d.pelanggan+',\nberikut invoice '+d.no+(nm?' dari '+nm:'')+'.\nTotal: '+rp(d.total)+'\nSudah dibayar: '+rp(d.net)+'\nSisa tagihan: '+rp(d.sisa)+(d.jatuhTempo?'\nPelunasan paling lambat: '+fdt(d.jatuhTempo,'ID'):'')+'\nTerima kasih.');
+  window.open('https://wa.me/'+tel+'?text='+encodeURIComponent(msg),'_blank');
+};
+
+})();
+
 
 /* ============ Peran Supervisor: pilihan di Master Pengguna + label di pojok atas ============ */
 (function(){

@@ -6,7 +6,9 @@ Aplikasi akuntansi Nusa Penida Dive Center. Data jurnal, laporan, dan pengguna t
 
 | File | Fungsi |
 |---|---|
-| `index.html` | Aplikasi |
+| `index.html` | Aplikasi (akuntansi + POS Diving) |
+| `tamu.html` | Form persetujuan & data peserta untuk tamu (link/QR `?f=`) |
+| `booking.html` | Form booking + unggah bukti DP untuk tamu (link `?b=`) |
 | `icon.svg`, `icon-192.png`, `icon-512.png` | Ikon aplikasi |
 | `apple-touch-icon.png` | Ikon saat dipasang di layar iPhone |
 | `favicon.png` | Ikon di tab browser |
@@ -21,4 +23,5 @@ Aplikasi akuntansi Nusa Penida Dive Center. Data jurnal, laporan, dan pengguna t
 ## Catatan
 
 - Kunci di `index.html` adalah kunci **publik** Supabase. Aman ditaruh di repo publik karena data dilindungi aturan akses per peran (Operator, Pemilik, Admin/FO, Supervisor).
-- POS Diving masih memakai aplikasi lama (Apps Script) sampai Fase 6 migrasi.
+- Bukti DP dari tamu disimpan di Supabase Storage (bucket `bukti-dp`, privat).
+- Link tamu dibentuk dari POS > Pengaturan > "Alamat halaman link" (sekarang `https://agungswn.github.io/supa-npdc/`).
