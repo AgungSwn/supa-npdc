@@ -503,7 +503,22 @@ window.addEventListener('unhandledrejection',function(e){t('Galat: '+((e.reason&
       return { ok: true, message: 'Data operator disimpan.' };
     },
 
-    getDashboardData: async function () { var d = await fn('dashboard'); d.versi = VERSI; return d; },
+    getDashboardData: async function () {
+      var d = await fn('dashboard'); d.versi = VERSI;
+      try {
+        var st = await tabel(SB.from('sistem_pengaturan').select('*'));
+        var o = {}; st.forEach(function (r) { o[r.kunci] = r.nilai; });
+        var b = document.getElementById('bannerUji');
+        if (o.kunci_input === 'ya') {
+          if (!b) { b = document.createElement('div'); b.id = 'bannerUji';
+            b.style.cssText = 'background:#fef3c7;border:1px solid #fcd34d;color:#78350f;border-radius:10px;padding:10px 14px;margin:0 0 14px;font-size:13px;font-weight:600';
+            var c = document.querySelector('.content'); if (c) c.insertBefore(b, c.firstChild); }
+          var akses = (document.body.classList.contains('r-operator') || document.body.classList.contains('r-pemilik')) ? ' Operator & Pemilik boleh input di sini (jangan diketik lagi di sheet).' : ' Input transaksi tetap di sheet.';
+          b.textContent = 'Masa uji paralel: transaksi dari Google Sheet admin (tab FO & INTERN) dikirim otomatis ke sini. Terakhir dikirim: ' + (o.sinkron_terakhir || 'belum pernah') + ' WITA.' + akses;
+        } else if (b) { b.remove(); }
+      } catch (e) {}
+      return d;
+    },
     getBukuBesar: async function (kode, dari, sampai) { return await fn('laporan_buku_besar', { p_kode: String(kode || ''), p_dari: tglAtauNull(dari), p_sampai: tglAtauNull(sampai) }); },
     getPosting: async function (dari, sampai) { return await fn('laporan_posting', { p_dari: tglAtauNull(dari), p_sampai: tglAtauNull(sampai) }); },
     getLabaRugi: async function (dari, sampai) { return await fn('laporan_laba_rugi', { p_dari: tglAtauNull(dari), p_sampai: tglAtauNull(sampai) }); },
@@ -2531,7 +2546,7 @@ body.r-admin .dh-comp{display:none}
 <script>
 // TAMBAHAN BARU: penanda build tampilan, untuk memastikan HP & PC memuat file yang sama
 (function(){var v=document.getElementById('version');if(!v||!v.parentNode||document.getElementById('buildTag'))return;
-var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 03/12-d POS';v.parentNode.insertAdjacentElement('afterend',t);})();
+var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 03/12-g';v.parentNode.insertAdjacentElement('afterend',t);})();
 </script>
 
 <style id="headerHP">
