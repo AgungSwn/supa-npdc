@@ -370,8 +370,15 @@ window.addEventListener('unhandledrejection',function(e){t('Galat: '+((e.reason&
     });
     return;
   }
+  var PERANGKAT = '';
+  try { PERANGKAT = localStorage.getItem('npdc_perangkat') || ''; } catch (e) {}
+  if (!/^[A-Za-z0-9-]{16,64}$/.test(PERANGKAT)) {
+    PERANGKAT = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('p' + Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2));
+    try { localStorage.setItem('npdc_perangkat', PERANGKAT); } catch (e) {}
+  }
   var SB = window.supabase.createClient(SB_URL, SB_KEY, {
-    auth: { persistSession: true, autoRefreshToken: true, storageKey: 'npdc_sb_auth' }
+    auth: { persistSession: true, autoRefreshToken: true, storageKey: 'npdc_sb_auth' },
+    global: { headers: { 'x-perangkat': PERANGKAT } }
   });
   window.SB = SB;
 
@@ -460,12 +467,17 @@ window.addEventListener('unhandledrejection',function(e){t('Galat: '+((e.reason&
 
     getMasterUser: async function () {
       var rows = await tabel(SB.from('pengguna_terdaftar').select('*').order('nama'));
+      var pr = {};
+      try { var x = await SB.rpc('perangkat_semua'); if (!x.error && x.data) pr = x.data; } catch (e) {}
       return rows.map(function (r) {
+        var p = pr[r.email];
         return { ID_Pengguna: r.email, Nama: r.nama, Username: r.username || '', Email: r.email, Peran: r.peran,
-                 Status: r.aktif ? 'Aktif' : 'Nonaktif', Ada_Sandi: true };
+                 Status: r.aktif ? 'Aktif' : 'Nonaktif', Ada_Sandi: true,
+                 Perangkat: r.peran === 'Operator' ? null : (p || {}), Bebas: r.peran === 'Operator' };
       });
     },
     simpanMasterUser: async function (d) { return await fn('simpan_pengguna', { d: d || {} }); },
+    resetPerangkat: async function (email, jenis) { return await fn('reset_perangkat', { p_email: String(email || ''), p_jenis: jenis || null }); },
 
     getMasterAkun: semuaAkun,
     simpanMasterAkun: async function (d) {
@@ -576,6 +588,11 @@ window.addEventListener('unhandledrejection',function(e){t('Galat: '+((e.reason&
     if (!em.data) throw galat('Email/username atau sandi salah.');
     var r = await SB.auth.signInWithPassword({ email: em.data, password: String(sandi) });
     if (r.error) throw galat(/Invalid login/i.test(r.error.message) ? 'Email/username atau sandi salah.' : r.error.message);
+    var dv = await SB.rpc('daftar_perangkat', { p_perangkat: PERANGKAT, p_info: String(navigator.userAgent || '').slice(0, 200) });
+    if (dv.error || !dv.data || !dv.data.ok) {
+      await SB.auth.signOut();
+      throw galat((dv.data && dv.data.pesan) || (dv.error && dv.error.message) || 'Perangkat tidak dikenali.');
+    }
     var a = await SB.rpc('akses_saya');
     if (a.error || !a.data || !a.data.peran) {
       await SB.auth.signOut();
@@ -2096,11 +2113,23 @@ document.addEventListener('DOMContentLoaded',muatAkses);
   var tabel = tbody && tbody.closest('table');
   var thNama = tabel && tabel.querySelector('thead th');
   if (thNama && !tabel.querySelector('.th-username')) thNama.insertAdjacentHTML('afterend', '<th class="th-username">Username</th>');
+  var thStatus = tabel && [].slice.call(tabel.querySelectorAll('thead th')).filter(function (t) { return /Status/.test(t.textContent); })[0];
+  if (thStatus && !tabel.querySelector('.th-perangkat')) thStatus.insertAdjacentHTML('afterend', '<th class="th-perangkat">Perangkat</th>');
 
-  MASTER.user.cols = 6;
+  MASTER.user.cols = 7;
   MASTER.user.row = function (r, act) {
+    var pk = '';
+    if (r.Bebas) pk = 'Bebas';
+    else ['HP', 'Laptop'].forEach(function (j) {
+      var p = r.Perangkat && r.Perangkat[j];
+      pk += '<div style="white-space:nowrap">' + j + ': ' + (p ? esc(p.sejak) + ' <button class="btn secondary sm" type="button" onclick="resetPerangkat(\'' + esc(r.Email) + '\',\'' + j + '\')">Reset</button>' : '<span class="muted">belum</span>') + '</div>';
+    });
     return '<td data-label="Nama">' + esc(r.Nama) + '</td><td data-label="Username">' + esc(r.Username) + '</td><td data-label="Email">' + esc(r.Email) +
-      '</td><td data-label="Peran">' + esc(r.Peran) + '</td><td data-label="Status">' + esc(r.Status) + '</td>' + act;
+      '</td><td data-label="Peran">' + esc(r.Peran) + '</td><td data-label="Status">' + esc(r.Status) + '</td><td data-label="Perangkat">' + pk + '</td>' + act;
+  };
+  window.resetPerangkat = function (email, jenis) {
+    if (!confirm('Reset ' + jenis + ' untuk ' + email + '? ' + jenis + ' berikutnya yang dipakai login akan terkunci untuk akun ini.')) return;
+    rpc('resetPerangkat', [email, jenis], function (r) { notice(r.message); loadMaster('user'); });
   };
 
   var asliClear = window.clearMaster, asliEdit = window.editMaster, asliSave = window.saveMaster;
@@ -2546,7 +2575,7 @@ body.r-admin .dh-comp{display:none}
 <script>
 // TAMBAHAN BARU: penanda build tampilan, untuk memastikan HP & PC memuat file yang sama
 (function(){var v=document.getElementById('version');if(!v||!v.parentNode||document.getElementById('buildTag'))return;
-var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 03/12-g';v.parentNode.insertAdjacentElement('afterend',t);})();
+var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 03/12-i';v.parentNode.insertAdjacentElement('afterend',t);})();
 </script>
 
 <style id="headerHP">
