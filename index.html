@@ -522,6 +522,7 @@ window.addEventListener('unhandledrejection',function(e){t('Galat: '+((e.reason&
     },
     simpanJurnal: async function (d) { return await fn('simpan_jurnal', { d: d || {} }); },
     editJurnal: async function (id, d) { return await fn('edit_jurnal', { p_nomor: String(id || ''), d: d || {} }); },
+    hapusJurnal: async function (id) { return await fn('hapus_jurnal', { p_nomor: String(id || '') }); },
     batalkanJurnal: async function (id, alasan) { return await fn('batal_jurnal', { p_nomor: String(id || ''), p_alasan: alasan || null }); },
     getPrediksiInput: async function () { return await fn('prediksi_input'); },
     getOpname: async function (tgl) { return await fn('laporan_opname', { p_tanggal: tglAtauNull(tgl) }); },
@@ -670,7 +671,7 @@ window.addEventListener('unhandledrejection',function(e){t('Galat: '+((e.reason&
 
     <!-- ================= DAFTAR JURNAL ================= -->
     <section id="page-jurnal" class="page">
-      <h1 class="heading">Daftar Jurnal</h1><p class="subtitle">Cari dan telusuri jurnal. Jurnal yang salah bisa dibatalkan (tidak dihapus).</p>
+      <h1 class="heading">Daftar Jurnal</h1><p class="subtitle">Cari dan telusuri jurnal. Jurnal yang salah bisa dibatalkan, atau dihapus permanen oleh Operator/Pemilik.</p>
       <div class="actions no-print"><button type="button" class="btn secondary" onclick="cetakJurnal()">🖨️ Cetak PDF</button></div>
       <div class="panel">
         <div class="field"><label for="fCari">Cari keterangan / nominal</label>
@@ -979,7 +980,8 @@ function entryRows(rows,action){
   return rows.map(e=>{
     const v=e.status==='Batal';
     const canEdit=e.debit.length===1&&e.kredit.length===1;
-    const act=action?`<td class="act c-act">${v?'<span class="pill off">Batal</span>':`<div class="actbtns">${canEdit?`<button class="btn secondary sm" type="button" onclick="editJ('${esc(e.id)}')">Edit</button>`:''}<button class="btn danger sm" type="button" onclick="askBatal('${esc(e.id)}')">Batal</button></div>`}</td>`:'';
+    const hps=`<button class="btn danger sm hapusj" type="button" onclick="askHapus('${esc(e.id)}')">Hapus</button>`;
+    const act=action?`<td class="act c-act">${v?`<div class="actbtns"><span class="pill off">Batal</span>${hps}</div>`:`<div class="actbtns">${canEdit?`<button class="btn secondary sm" type="button" onclick="editJ('${esc(e.id)}')">Edit</button>`:''}<button class="btn danger sm" type="button" onclick="askBatal('${esc(e.id)}')">Batal</button>${hps}</div>`}</td>`:'';
     return `<tr class="${v?'void':''}"><td class="c-tgl" data-label="Tanggal">${tglId(e.tgl)}<span class="mob"> · ${esc(e.opr)} · ${esc(e.src)}</span></td><td class="c-opr" data-label="OPR">${esc(e.opr)} <span class="tag">${esc(e.src)}</span></td><td class="c-ket" data-label="Keterangan">${esc(e.ket)}${e.ktx?`<div class="muted">TX ${esc(e.ktx)}</div>`:''}</td><td class="c-deb" data-label="Debit">${ak(e.debit)}</td><td class="c-kre" data-label="Kredit">${ak(e.kredit)}</td><td class="c-jml num" data-label="Jumlah">${fmt(e.total)}</td>${act}</tr>`;
   }).join('');
 }
@@ -1058,7 +1060,14 @@ function loadJurnal(reset){
     $('pgPrev').disabled=r.page<=1;$('pgNext').disabled=r.page>=r.pages;
   });
 }
+function askHapus(id){
+  $('modalText').textContent=`Hapus permanen jurnal ${id}? Jurnal hilang dari semua laporan dan tidak bisa dikembalikan. Kalau hanya ingin membatalkan, pilih Batal.`;
+  $('modalOk').textContent='Ya, hapus';
+  $('modalOk').onclick=()=>{closeModal();rpc('hapusJurnal',[id],r=>{notice(r.message);loadJurnal(false);});};
+  $('modal').classList.add('on');
+}
 function askBatal(id){
+  $('modalOk').textContent='Ya, batalkan';
   $('modalText').textContent=`Batalkan jurnal ${id}? Jurnal ditandai Batal dan tidak ikut laporan. Data tidak dihapus.`;
   $('modalOk').onclick=()=>{closeModal();rpc('batalkanJurnal',[id],r=>{notice(r.message);loadJurnal(false);});};
   $('modal').classList.add('on');
@@ -1807,7 +1816,8 @@ try{buildUI();}catch(e){}
      ===================================================================== -->
 <style id="aksesCss">
 body.r-pemilik #page-akun form,body.r-pemilik #page-operator form,body.r-pemilik #page-user form,body.r-pemilik #page-profil .actions{display:none}
-body.r-pemilik td.act .btn,body.r-pemilik #opSave{display:none}
+body.r-pemilik td.act:not(.c-act) .btn,body.r-pemilik #opSave{display:none}
+body:not(.r-operator):not(.r-pemilik) .hapusj{display:none!important}
 body.r-pemilik .fisik{pointer-events:none;background:#f3f7f9}
 body.r-admin #page-dashboard .cards{display:none}
 .editbar{background:#fef3c7;border:1px solid #fcd34d;color:#78350f;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -1826,7 +1836,7 @@ const A={peran:'',email:'',nama:''};
 const TK='npdc_sesi';
 const BOLEH={
   Operator:null,
-  Pemilik:['dashboard','jurnal','laporan','bukubesar','posting','labarugi','neraca','komparasi','opname','lainnya','akun','operator','user','profil','sistem','pos'],
+  Pemilik:['dashboard','input','jurnal','laporan','bukubesar','posting','labarugi','neraca','komparasi','opname','lainnya','akun','operator','user','profil','sistem','pos'],
   Admin:['dashboard','input','jurnal','laporan','bukubesar','lainnya','sistem','pos']
 };
 function boleh(p){const l=BOLEH[A.peran];return !!A.peran&&(l===null||l.indexOf(p)>=0);}
@@ -2462,7 +2472,7 @@ body.r-admin .dh-comp{display:none}
 <script>
 // TAMBAHAN BARU: penanda build tampilan, untuk memastikan HP & PC memuat file yang sama
 (function(){var v=document.getElementById('version');if(!v||!v.parentNode||document.getElementById('buildTag'))return;
-var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 03/12';v.parentNode.insertAdjacentElement('afterend',t);})();
+var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 03/12-b';v.parentNode.insertAdjacentElement('afterend',t);})();
 </script>
 
 <style id="headerHP">
