@@ -768,6 +768,7 @@ window.addEventListener('unhandledrejection',function(e){t('Galat: '+((e.reason&
         <div class="field"><label for="fCari">Cari keterangan / nominal</label>
           <div class="searchrow"><input id="fCari" placeholder="Nama tamu, nominal, kode TX" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();loadJurnal(true)}"><button class="btn primary" type="button" onclick="loadJurnal(true)">Cari</button></div></div>
         <div class="urutrow"><label for="fUrut">Urutan</label><select id="fUrut" onchange="simpanUrut();loadJurnal(true)"><option value="baru">Terbaru dulu</option><option value="lama">Terlama dulu</option></select></div>
+        <div class="chips" id="fPeriode" style="margin-top:10px"><button type="button" class="chip" data-m="semua" onclick="jurnalPeriode('semua')">Semua</button><button type="button" class="chip" data-m="bulanini" onclick="jurnalPeriode('bulanini')">Bulan ini</button><button type="button" class="chip" data-m="bulanlalu" onclick="jurnalPeriode('bulanlalu')">Bulan lalu</button><button type="button" class="chip" data-m="tahunini" onclick="jurnalPeriode('tahunini')">Tahun ini</button></div>
         <details id="fDet" style="margin-top:12px"><summary class="filtersum">Filter lainnya (tanggal, OPR, sumber, akun)</summary>
           <div class="grid g2" style="margin-top:12px">
             <div class="field"><label for="fDari">Dari tanggal</label><input type="date" id="fDari"></div>
@@ -2575,7 +2576,7 @@ body.r-admin .dh-comp{display:none}
 <script>
 // TAMBAHAN BARU: penanda build tampilan, untuk memastikan HP & PC memuat file yang sama
 (function(){var v=document.getElementById('version');if(!v||!v.parentNode||document.getElementById('buildTag'))return;
-var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 03/12-i';v.parentNode.insertAdjacentElement('afterend',t);})();
+var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 03/12-j';v.parentNode.insertAdjacentElement('afterend',t);})();
 </script>
 
 <style id="headerHP">
@@ -3509,5 +3510,20 @@ window.posWa=function(){
   #page-komparasi .panel>.grid{max-width:520px}
 }
 </style>
+<script>
+/* Pilihan cepat periode di Daftar Jurnal */
+(function(){
+  function tandai(m){document.querySelectorAll('#fPeriode .chip').forEach(function(b){b.classList.toggle('chip-on',b.dataset.m===m);});}
+  window.jurnalPeriode=function(m){
+    if(m==='semua'){$('fDari').value='';$('fSampai').value='';}
+    else{var r=periodeRange(m);$('fDari').value=r[0];$('fSampai').value=r[1];}
+    tandai(m);loadJurnal(true);
+  };
+  ['fDari','fSampai'].forEach(function(id){var e=document.getElementById(id);if(e)e.addEventListener('change',function(){tandai('');});});
+  var rf=window.resetFilter;if(typeof rf==='function')window.resetFilter=function(){var x=rf.apply(this,arguments);tandai('semua');return x;};
+  tandai('semua');
+})();
+</script>
+<style>#fPeriode .chip.chip-on{background:#0e7490;color:#fff;border-color:#0e7490}</style>
 </body>
 </html>
