@@ -1135,6 +1135,7 @@ function initJurnal(){
       $('fOpr').innerHTML=opts(f.operator,o=>o.Kode_OPR,o=>o.Kode_OPR,'Semua');
       $('fAkun').innerHTML=opts(f.akunSemua||f.akun,x=>x.Kode_Akun,akunLabel,'Semua akun');
       try{const u=localStorage.getItem('npdc_urut_jurnal');if(u==='lama'||u==='baru')$('fUrut').value=u;}catch(e){}
+      if(window.isiTersimpan)isiTersimpan(['fOpr','fAkun']);
     }
     loadJurnal(true);
   });
@@ -1209,8 +1210,10 @@ function cetakJurnal(){
 /* ============ Buku besar ============ */
 function initBB(){
   ensureForm(f=>{
-    if(!$('bbAkun').options.length)$('bbAkun').innerHTML=opts(f.akunSemua||f.akun,x=>x.Kode_Akun,akunLabel,'-- Pilih akun --');
+    let baru=false;
+    if(!$('bbAkun').options.length){$('bbAkun').innerHTML=opts(f.akunSemua||f.akun,x=>x.Kode_Akun,akunLabel,'-- Pilih akun --');baru=true;}
     if(!$('bbDari').value)setPeriode('bb','bulanini');
+    if(baru&&window.isiTersimpan&&isiTersimpan(['bbAkun'])&&$('bbAkun').value)loadBukuBesar();
   });
 }
 function loadBukuBesar(){
@@ -1404,7 +1407,7 @@ function saveProfile(e){
   rpc('simpanProfil',[{Nama_Usaha:$('profilNama').value,Alamat:$('profilAlamat').value,Telepon:$('profilTelepon').value,Email:$('profilEmail').value,Mata_Uang:'IDR'}],r=>notice(r.message));
 }
 
-document.addEventListener('DOMContentLoaded',()=>{$('tbDate').textContent=tglId(state.hariIni);buildPeriode();if(window.innerWidth>760)$('fDet').open=true;loadDashboard();});
+document.addEventListener('DOMContentLoaded',()=>{$('tbDate').textContent=tglId(state.hariIni);buildPeriode();if(window.innerWidth>760)$('fDet').open=true;if(!window.HAL_PULIH)loadDashboard();});
 </script>
 <!-- =====================================================================
      TAMBAHAN v2.3 — PREDIKSI SAAT INPUT JURNAL
@@ -1968,7 +1971,7 @@ function kirimLogin(ev){
       const ok=simpanTok(r.token);
       /* diubah: tidak reload (reload di iframe Apps Script bisa jadi blank putih di iPhone) */
       A.peran=r.peran;A.email=r.email;A.nama=r.nama;terapkan();
-      $('lgBox').remove();state.form=null;showPage('dashboard');
+      $('lgBox').remove();state.form=null;if(!(window.pulihkanHalaman&&pulihkanHalaman()))showPage('dashboard');
     })
     .withFailureHandler(e=>{
       busy(false);b.disabled=false;b.textContent='Masuk';
@@ -2007,6 +2010,7 @@ function muatAkses(){
     A.peran=r.peran;A.email=r.email||'';A.nama=r.nama||'';
     terapkan();
     const l=$('lgBox');if(l)l.remove();
+    if(window.pulihkanHalaman)pulihkanHalaman();
   },()=>{});
 }
 
@@ -2576,7 +2580,7 @@ body.r-admin .dh-comp{display:none}
 <script>
 // TAMBAHAN BARU: penanda build tampilan, untuk memastikan HP & PC memuat file yang sama
 (function(){var v=document.getElementById('version');if(!v||!v.parentNode||document.getElementById('buildTag'))return;
-var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 03/12-j';v.parentNode.insertAdjacentElement('afterend',t);})();
+var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 04/12-a';v.parentNode.insertAdjacentElement('afterend',t);})();
 </script>
 
 <style id="headerHP">
@@ -3525,5 +3529,105 @@ window.posWa=function(){
 })();
 </script>
 <style>#fPeriode .chip.chip-on{background:#0e7490;color:#fff;border-color:#0e7490}</style>
+
+<script>
+/* ===== TAMBAHAN BARU: tetap di halaman yang sama setelah refresh =====
+   Halaman, tab POS, dan isian filter/periode disimpan di sessionStorage:
+   - refresh (atau tarik ke bawah di HP) → kembali ke halaman & filter terakhir
+   - membuka aplikasi baru dari link/ikon → mulai dari Dashboard seperti biasa */
+(function(){
+  'use strict';
+  var KH='npdc_halaman', KT='npdc_pos_tab', KI='npdc_isian';
+  function baca(k){try{return sessionStorage.getItem(k)||'';}catch(e){return '';}}
+  function tulis(k,v){try{sessionStorage.setItem(k,v);}catch(e){}}
+  function bacaIsian(){try{return JSON.parse(baca(KI)||'{}');}catch(e){return {};}}
+  var ID_ISIAN=['fCari','fDari','fSampai','fOpr','fSumber','fAkun','bbAkun','bbDari','bbSampai','psDari','psSampai','lrDari','lrSampai',
+                'nrSampai','kpTahun','kpMode','opTanggal'];
+
+  var sudah=false, sedangPulih=false;
+  var simpanan=baca(KH);
+  window.HAL_PULIH=(simpanan&&simpanan!=='dashboard')?simpanan:'';
+
+  // catat setiap perpindahan halaman
+  var _show=window.showPage;
+  window.showPage=function(p){
+    var r=_show.apply(this,arguments);
+    var el=document.getElementById('page-'+p);
+    if(el&&el.classList.contains('active'))tulis(KH,p);
+    return r;
+  };
+  if(window.posNav){
+    var _pos=window.posNav;
+    window.posNav=function(){var r=_pos.apply(this,arguments);tulis(KH,'pos');return r;};
+  }
+  if(window.posTab){
+    var _tab=window.posTab, tabPulih='';
+    window.posTab=function(t){
+      if(tabPulih){if(t==='baru')t=tabPulih;tabPulih='';}
+      tulis(KT,t);
+      return _tab.call(this,t);
+    };
+    window.__setTabPulih=function(t){tabPulih=t;};
+  }
+
+  // catat isian filter / periode
+  function catat(ev){
+    var e=ev.target;if(!e||!e.id||ID_ISIAN.indexOf(e.id)<0)return;
+    var v=bacaIsian();v[e.id]=e.value;tulis(KI,JSON.stringify(v));
+  }
+  document.addEventListener('change',catat,true);
+  document.addEventListener('input',catat,true);
+  // tombol chip (Bulan ini, dll.) mengisi tanggal lewat kode → catat juga
+  document.addEventListener('click',function(){setTimeout(function(){
+    var v=bacaIsian(),ada=false;
+    ID_ISIAN.forEach(function(id){var e=document.getElementById(id);if(e&&e.type==='date'&&e.value&&v[id]!==e.value){v[id]=e.value;ada=true;}});
+    if(ada)tulis(KI,JSON.stringify(v));
+  },0);},true);
+
+  // pasang nilai tersimpan ke elemen (dipanggil juga dari initJurnal / initBB setelah daftar akun terisi)
+  window.isiTersimpan=function(ids){
+    if(!sedangPulih)return false;
+    var v=bacaIsian(),ok=false;
+    ids.forEach(function(id){
+      var e=document.getElementById(id);if(!e||v[id]==null)return;
+      e.value=v[id];
+      if(e.value===v[id]){ok=true;e.dispatchEvent(new Event('change',{bubbles:true}));}
+    });
+    return ok;
+  };
+
+  // dipanggil setelah akses pengguna diketahui (muatAkses) atau setelah login
+  window.pulihkanHalaman=function(){
+    if(sudah)return false;
+    sudah=true;
+    var h=window.HAL_PULIH;
+    if(!h)return false;
+    var izin=(h==='pos')?true:(typeof boleh!=='function'||boleh(h));
+    if(!izin||(h!=='pos'&&!document.getElementById('page-'+h))){window.HAL_PULIH='';_show('dashboard');return false;}
+    sedangPulih=true;
+    // tanggal & teks dipasang sebelum halaman dibuka supaya laporan langsung memakai periode yang sama
+    var v=bacaIsian();
+    ['fCari','fDari','fSampai','fSumber','bbDari','bbSampai','psDari','psSampai','lrDari','lrSampai','nrSampai','opTanggal'].forEach(function(id){
+      var e=document.getElementById(id);if(e&&v[id])e.value=v[id];
+    });
+    if(h==='pos'){
+      var t=baca(KT);if(t&&window.__setTabPulih)window.__setTabPulih(t);
+      window.posNav();
+    }else{
+      if(h==='komparasi'&&v.kpTahun&&!$('kpTahun').options.length){
+        var y=ymd().y,o='';for(var i=y;i>=y-2;i--)o+='<option>'+i+'</option>';
+        $('kpTahun').innerHTML=o;$('kpTahun').value=v.kpTahun;if(v.kpMode)$('kpMode').value=v.kpMode;
+        window.showPage(h);loadKomparasi();
+        setTimeout(function(){sedangPulih=false;},8000);return true;
+      }
+      window.showPage(h);
+      if(h==='neraca'&&v.nrSampai&&window.loadNeraca)loadNeraca();
+      if(h==='opname'&&v.opTanggal&&window.loadOpname)loadOpname();
+    }
+    setTimeout(function(){sedangPulih=false;},8000);
+    return true;
+  };
+})();
+</script>
 </body>
 </html>
