@@ -2927,7 +2927,7 @@ function selOpts(list,vf,lf,first,sel){return (first!==null&&first!==undefined?'
 const akunOpt=a=>a.k+' \u2014 '+a.n;
 function rekDari(list,k){return (list||[]).find(r=>r.k===k)||null;}
 function rekTeks(r){return r?(r.bank+' '+r.no+(r.an?' a.n. '+r.an:'')):'';}
-const kasOpt=a=>{const r=rekDari(P.data&&P.data.rekening,a.k);return r?(rekTeks(r)+' ('+a.k+')'):akunOpt(a);};
+const kasOpt=a=>{const r=rekDari(P.data&&P.data.rekening,a.k);return akunOpt(a)+(r?' \u00b7 '+rekTeks(r):'');};
 function konfirm(teks,fn,label,inputHtml){
   $('posCfTxt').textContent=teks;$('posCfIn').innerHTML=inputHtml||'';
   const y=$('posCfYes');y.textContent=label||'Ya';
@@ -3537,7 +3537,7 @@ window.posWa=function(){
   #page-komparasi .panel>.grid{max-width:520px}
 }
 /* Kode akun rata: Poppins tidak punya angka lebar-sama (tabular), jadi kode akun memakai Plus Jakarta Sans yang punya. Berlaku di layar dan cetak. */
-.akk,.srow .sk,.pk-kode,td[data-label="Kode"]{font-family:'Plus Jakarta Sans',var(--font);font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+.akk,.srow .sk,.pk-kode,td[data-label="Kode"],#pfKas,#paKas,#ppKas2,#ppAkun,#paPend,#paRef,#bbAkun,#fAkun{font-family:'Plus Jakarta Sans',var(--font);font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
 </style>
 <script>
 /* Pilihan cepat periode di Daftar Jurnal */
