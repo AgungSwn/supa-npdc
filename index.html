@@ -1190,10 +1190,31 @@ function cetakKepala_(tambahan){
   $('printHead').innerHTML=`<div class="ph-usaha">${esc(state.usaha||'Nusa Penida Dive Center')}</div><div class="ph-judul">${esc(judul)}</div>`+
     (info?`<div class="ph-info">${esc(info)}</div>`:'')+`<div class="ph-cetak">Dicetak ${tglId(state.hariIni)} ${jam}</div>`;
 }
+/* Nama file PDF otomatis: browser memakai document.title sebagai nama file saat "Simpan sebagai PDF". */
+let judulAsli_=null;
+function judulCetak_(nama){
+  if(judulAsli_===null)judulAsli_=document.title;
+  const asli=judulAsli_;
+  const bersih=('NPDC-'+String(nama||'').replace(/[\\/:*?"<>|]+/g,'-').replace(/\s+/g,' ').trim()).slice(0,150).trim();
+  document.title=bersih;
+  let sudah=false;
+  const balik=()=>{if(sudah)return;sudah=true;document.title=asli;judulAsli_=null;window.removeEventListener('afterprint',balik);};
+  window.addEventListener('afterprint',balik);
+  setTimeout(balik,60000);
+}
+function namaFileLaporan_(){
+  const pg=document.querySelector('.page.active');if(!pg)return '';
+  const id=pg.id.replace('page-','');
+  const judul=((pg.querySelector('h1.heading')||{}).textContent||'').trim();
+  let info=cetakInfo_(id).filter(Boolean);
+  if(id==='jurnal')info=info.slice(0,1);
+  return [judul].concat(info).join(' ');
+}
 function cetakPdf(){
   const pg=document.querySelector('.page.active');
   if(pg&&pg.id==='page-bukubesar'&&state.bb){let n=0;while(state.bbShown<state.bb.baris.length&&n++<500)bbMore();}
   cetakKepala_();
+  judulCetak_(namaFileLaporan_());
   setTimeout(()=>window.print(),50);
 }
 /* Daftar Jurnal: ambil SEMUA jurnal sesuai filter (bukan hanya halaman ini), cetak, lalu kembalikan tampilan. */
@@ -1203,6 +1224,7 @@ function cetakJurnal(){
     $('jList').innerHTML=entryRows(r.rows,true);
     const tot=r.rows.reduce((s,e)=>s+(e.status==='Batal'?0:e.total),0);
     cetakKepala_([nf.format(r.total)+' entri'+(r.rows.length<r.total?' (dicetak '+nf.format(r.rows.length)+' pertama)':''),'Total Rp '+nf.format(tot)]);
+    judulCetak_(namaFileLaporan_());
     setTimeout(()=>{window.print();setTimeout(()=>loadJurnal(false),300);},80);
   });
 }
@@ -3397,6 +3419,7 @@ window.posCetak=function(){
   p.classList.remove('narrow');document.body.classList.add('pos-printing');
   const done=()=>{document.body.classList.remove('pos-printing');if(nar)p.classList.add('narrow');window.removeEventListener('afterprint',done);};
   window.addEventListener('afterprint',done);
+  if(P.det&&P.det.no)judulCetak_('Invoice '+P.det.no+(P.det.pelanggan?' '+P.det.pelanggan:''));
   setTimeout(()=>{try{window.print();}catch(e){notice('Cetak tidak tersedia di peramban ini.',true);}setTimeout(done,1500);},60);
 };
 function tampilGambar(url,nama){
