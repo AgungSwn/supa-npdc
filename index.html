@@ -804,6 +804,7 @@ window.addEventListener('unhandledrejection',function(e){t('Galat: '+((e.reason&
     <!-- ================= BUKU BESAR ================= -->
     <section id="page-bukubesar" class="page">
       <button class="backlink" type="button" onclick="showPage('laporan')">← Laporan</button>
+      <button class="btn secondary sm no-print" type="button" id="bbKembali" style="display:none;margin:0 0 8px" onclick="bbKembali()"></button>
       <h1 class="heading">Buku Besar</h1><p class="subtitle">Mutasi satu akun beserta saldo berjalan.</p>
       <div class="actions no-print"><button type="button" class="btn secondary" onclick="cetakPdf()">🖨️ Cetak PDF</button></div>
       <div class="panel">
@@ -827,7 +828,7 @@ window.addEventListener('unhandledrejection',function(e){t('Galat: '+((e.reason&
       <h1 class="heading">Neraca Saldo (Posting)</h1><p class="subtitle">Saldo awal, mutasi debit/kredit, dan saldo akhir tiap akun.</p>
       <div class="actions no-print"><button type="button" class="btn secondary" onclick="cetakPdf()">🖨️ Cetak PDF</button></div>
       <div class="panel"><div class="periodebox" data-p="ps" data-fn="loadPosting"></div>
-        <label class="check"><input type="checkbox" id="psHide" checked onchange="renderPosting()"> Sembunyikan akun tanpa saldo &amp; mutasi</label></div>
+        <label class="check"><input type="checkbox" id="psHide" checked onchange="renderPosting()"> Sembunyikan akun tanpa saldo &amp; mutasi</label><p class="muted no-print klikhint">Klik akun untuk membuka buku besarnya.</p></div>
       <div class="panel"><div class="tablewrap keepwrap"><table class="keep"><thead><tr><th class="stick">Akun</th><th class="num">Saldo awal</th><th class="num">Debit</th><th class="num">Kredit</th><th class="num">Saldo akhir</th></tr></thead><tbody id="psBody"></tbody></table></div></div>
     </section>
 
@@ -837,7 +838,7 @@ window.addEventListener('unhandledrejection',function(e){t('Galat: '+((e.reason&
       <h1 class="heading">Laba Rugi</h1><p class="subtitle" id="lrSub">Pendapatan dan beban per periode.</p>
       <div class="actions no-print"><button type="button" class="btn secondary" onclick="cetakPdf()">🖨️ Cetak PDF</button></div>
       <div class="panel"><div class="periodebox" data-p="lr" data-fn="loadLabaRugi"></div>
-        <label class="check"><input type="checkbox" id="lrZero" onchange="renderLR()"> Tampilkan akun bernilai nol</label></div>
+        <label class="check"><input type="checkbox" id="lrZero" onchange="renderLR()"> Tampilkan akun bernilai nol</label><p class="muted no-print klikhint">Klik akun untuk membuka buku besarnya.</p></div>
       <div id="lrBody"></div>
     </section>
 
@@ -850,7 +851,7 @@ window.addEventListener('unhandledrejection',function(e){t('Galat: '+((e.reason&
         <div class="field"><label for="nrSampai">Per tanggal</label><input type="date" id="nrSampai"></div>
         <div class="chips"><button type="button" class="chip" onclick="setNeraca('hariini')">Hari ini</button><button type="button" class="chip" onclick="setNeraca('akhirbulanlalu')">Akhir bulan lalu</button><button type="button" class="chip" onclick="setNeraca('akhirtahunlalu')">Akhir tahun lalu</button></div>
         <div class="actions"><button type="button" class="btn primary" onclick="loadNeraca()">Tampilkan</button></div>
-        <label class="check"><input type="checkbox" id="nrZero" onchange="renderNeraca()"> Tampilkan akun bernilai nol</label>
+        <label class="check"><input type="checkbox" id="nrZero" onchange="renderNeraca()"> Tampilkan akun bernilai nol</label><p class="muted no-print klikhint">Klik akun untuk membuka buku besarnya.</p>
       </div>
       <div id="nrBody"></div>
     </section>
@@ -1265,7 +1266,7 @@ function renderPosting(){
   ['Aset','Liabilitas','Ekuitas','Pendapatan','Beban','Lainnya'].forEach(g=>{
     const rows=r.baris.filter(x=>x.kategori===g&&!(hide&&!x.awal&&!x.debit&&!x.kredit&&!x.akhir));
     if(!rows.length)return;
-    h+=`<tr class="grp"><td colspan="5">${g}</td></tr>`+rows.map(x=>`<tr><td class="stick"><span class="akk">${esc(x.kode)}</span>${esc(x.nama)}</td><td class="num">${fmt(x.awal)}</td><td class="num">${fmt(x.debit)}</td><td class="num">${fmt(x.kredit)}</td><td class="num"><b>${fmt(x.akhir)}</b></td></tr>`).join('');
+    h+=`<tr class="grp"><td colspan="5">${g}</td></tr>`+rows.map(x=>`<tr class="kebb" data-kode="${esc(x.kode)}" title="Lihat buku besar ${esc(x.kode)}"><td class="stick"><span class="akk">${esc(x.kode)}</span>${esc(x.nama)}</td><td class="num">${fmt(x.awal)}</td><td class="num">${fmt(x.debit)}</td><td class="num">${fmt(x.kredit)}</td><td class="num"><b>${fmt(x.akhir)}</b></td></tr>`).join('');
   });
   h+=`<tr class="tot"><td class="stick">Total mutasi</td><td></td><td class="num">${fmt(r.totalDebit)}</td><td class="num">${fmt(r.totalKredit)}</td><td></td></tr>`;
   $('psBody').innerHTML=h;
@@ -1279,7 +1280,7 @@ function loadLabaRugi(){
 }
 function renderLR(){
   const r=state.lr;if(!r)return;const z=$('lrZero').checked;
-  const row=x=>`<div class="srow"><span class="sk">${esc(x.kode)}</span><span class="sn">${esc(x.nama)}</span><span class="sv">${fmt(x.jumlah)}</span><span class="sp">${pct(x.persen)}</span></div>`;
+  const row=x=>`<div class="srow kebb" data-kode="${esc(x.kode)}" title="Lihat buku besar ${esc(x.kode)}"><span class="sk">${esc(x.kode)}</span><span class="sn">${esc(x.nama)}</span><span class="sv">${fmt(x.jumlah)}</span><span class="sp">${pct(x.persen)}</span></div>`;
   const keep=x=>z||Math.round(x.jumlah)!==0;
   $('lrBody').innerHTML=
    `<div class="stmt"><div class="shead">Pendapatan</div>${r.pendapatan.filter(keep).map(row).join('')}
@@ -1301,13 +1302,13 @@ function setNeraca(m){
 function loadNeraca(){rpc('getNeraca',[$('nrSampai').value],r=>{state.nr=r;renderNeraca();});}
 function renderNeraca(){
   const r=state.nr;if(!r)return;const z=$('nrZero').checked;
-  const row=x=>`<div class="srow nopct"><span class="sk">${esc(x.kode)}</span><span class="sn">${esc(x.nama)}</span><span class="sv">${fmt(x.nilai)}</span></div>`;
+  const row=x=>`<div class="srow nopct kebb" data-kode="${esc(x.kode)}" title="Lihat buku besar ${esc(x.kode)}"><span class="sk">${esc(x.kode)}</span><span class="sn">${esc(x.nama)}</span><span class="sv">${fmt(x.nilai)}</span></div>`;
   const keep=x=>z||Math.round(x.nilai)!==0;
   const tot=(lbl,v)=>`<div class="srow nopct tot"><span></span><span>${lbl}</span><span class="sv">${fmt(v)}</span></div>`;
   /* Akumulasi penyusutan (AP) ditaruh di bawah akun yang disusutkan, lalu ditampilkan nilai bukunya.
      Pasangan dicari dari nama: "AP PERALATAN KANTOR" / "AKUMULASI PENYUSUTAN PERALATAN KANTOR" -> "PERALATAN KANTOR". */
   const stripAP=s=>String(s||'').toUpperCase().replace(/^(AKUMULASI\s+PENYUSUTAN|AKUMULASI|AKUM\.?|A\.?P\.?)\s+/,'').replace(/\s+/g,' ').trim();
-  const rowAP=x=>`<div class="srow nopct ap"><span class="sk">${esc(x.kode)}</span><span class="sn">${esc(x.nama)}</span><span class="sv">${fmt(x.nilai)}</span></div>`;
+  const rowAP=x=>`<div class="srow nopct ap kebb" data-kode="${esc(x.kode)}" title="Lihat buku besar ${esc(x.kode)}"><span class="sk">${esc(x.kode)}</span><span class="sn">${esc(x.nama)}</span><span class="sv">${fmt(x.nilai)}</span></div>`;
   const rowNB=(x,v)=>`<div class="srow nopct nb"><span></span><span class="sn">Nilai buku ${esc(x.nama)}</span><span class="sv">${fmt(v)}</span></div>`;
   const pakai=new Set();
   let tetapHtml='';
@@ -3652,6 +3653,62 @@ window.posWa=function(){
     setTimeout(function(){sedangPulih=false;},8000);
     return true;
   };
+})();
+</script>
+<style id="klikBukuBesar">
+/* Akun di Neraca Saldo, Laba Rugi, Neraca bisa diklik -> Buku Besar */
+.kebb{cursor:pointer}
+@media screen{
+  .srow.kebb:hover,tr.kebb:hover td{background:#eef6f9}
+  .srow.kebb:hover .sn,tr.kebb:hover td.stick{color:#0e7490;text-decoration:underline;text-underline-offset:3px}
+}
+.klikhint{font-size:12px;margin:8px 0 0}
+@media print{.klikhint,#bbKembali{display:none!important}}
+</style>
+<script>
+/* ===== TAMBAHAN BARU: klik akun di Neraca Saldo / Laba Rugi / Neraca membuka Buku Besar akun itu =====
+   Periode ikut laporan asal. Neraca (per tanggal) -> awal bulan s/d tanggal neraca. */
+(function(){
+  'use strict';
+  var NAMA={posting:'Neraca Saldo',labarugi:'Laba Rugi',neraca:'Neraca'};
+  var asal='',dariLaporan=false;
+  function periode(hal){
+    if(hal==='posting')return [$('psDari').value,$('psSampai').value];
+    if(hal==='labarugi')return [$('lrDari').value,$('lrSampai').value];
+    var s=$('nrSampai').value||state.hariIni;
+    return [s.slice(0,8)+'01',s];
+  }
+  window.bukaBukuBesar=function(kode,hal){
+    if(!kode)return;
+    var pr=periode(hal);
+    asal=hal;dariLaporan=true;
+    try{window.showPage('bukubesar');}finally{dariLaporan=false;}
+    if(!$('page-bukubesar').classList.contains('active'))return;   // tidak punya akses
+    var b=$('bbKembali');b.textContent='← Kembali ke '+(NAMA[hal]||'laporan');b.style.display='';
+    ensureForm(function(f){
+      var sel=$('bbAkun');
+      if(!sel.options.length)sel.innerHTML=opts(f.akunSemua||f.akun,function(x){return x.Kode_Akun;},akunLabel,'-- Pilih akun --');
+      sel.value=String(kode);
+      if(sel.value!==String(kode)){notice('Akun '+kode+' tidak ada di daftar akun.',true);return;}
+      sel.dispatchEvent(new Event('change',{bubbles:true}));
+      $('bbDari').value=pr[0]||'';$('bbSampai').value=pr[1]||'';
+      ['bbDari','bbSampai'].forEach(function(id){$(id).dispatchEvent(new Event('change',{bubbles:true}));});
+      loadBukuBesar();
+    });
+  };
+  window.bbKembali=function(){var h=asal;if(h)window.showPage(h);};
+  var _show=window.showPage;
+  window.showPage=function(p){
+    if(p==='bukubesar'&&!dariLaporan){var b=$('bbKembali');if(b)b.style.display='none';asal='';}
+    return _show.apply(this,arguments);
+  };
+  [['psBody','posting'],['lrBody','labarugi'],['nrBody','neraca']].forEach(function(x){
+    var el=$(x[0]);if(!el)return;
+    el.addEventListener('click',function(e){
+      var r=e.target.closest('.kebb');if(!r||!el.contains(r))return;
+      bukaBukuBesar(r.getAttribute('data-kode'),x[1]);
+    });
+  });
 })();
 </script>
 </body>
