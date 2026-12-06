@@ -3711,5 +3711,114 @@ window.posWa=function(){
   });
 })();
 </script>
+<style id="cetakHP">
+/* ===== Cetak PDF dari HP: tata letak sempit (seperti layar HP) lalu diperbesar 2x memenuhi kertas,
+   jadi PDF-nya enak dibaca di layar HP tanpa perlu zoom. Aktif bila tombol Cetak ditekan di layar <= 760px. */
+@media print{
+  body.cetak-hp .content{zoom:1.8}
+  body.cetak-hp{font-size:12px!important;line-height:1.35!important}
+  body.cetak-hp .print-head{margin:0 0 8px;padding-bottom:6px}
+  body.cetak-hp .print-head .ph-usaha{font-size:9px}
+  body.cetak-hp .print-head .ph-judul{font-size:16px;line-height:1.2}
+  body.cetak-hp .print-head .ph-info{font-size:10.5px;line-height:1.3}
+  body.cetak-hp .print-head .ph-cetak{font-size:9px}
+  /* ringkasan 2 x 2 */
+  body.cetak-hp .page.active .cards,body.cetak-hp #bbSum{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:4px!important}
+  body.cetak-hp .page.active .card{padding:4px 7px!important}
+  body.cetak-hp .page.active .card .label{font-size:8.5px!important}
+  body.cetak-hp .page.active .card .value{font-size:11.5px!important}
+  /* laporan berbaris (Laba Rugi, Neraca): satu kolom */
+  body.cetak-hp .twocol{display:block!important}
+  body.cetak-hp .nrfill{display:none!important}
+  body.cetak-hp .stmt{padding:0!important;margin:0 0 10px!important;box-shadow:none!important;border:0!important}
+  body.cetak-hp .shead{font-size:9.5px!important;padding:8px 0 2px!important}
+  body.cetak-hp .srow{grid-template-columns:30px minmax(0,1fr) auto 38px!important;gap:5px!important;font-size:11px!important;padding:3px 0!important;line-height:1.3!important;break-inside:avoid}
+  body.cetak-hp .srow.nopct{grid-template-columns:30px minmax(0,1fr) auto!important}
+  body.cetak-hp .srow.tot,body.cetak-hp .srow.big{grid-template-columns:minmax(0,1fr) auto 38px!important}
+  body.cetak-hp .srow.nopct.tot,body.cetak-hp .srow.nopct.big{grid-template-columns:minmax(0,1fr) auto!important}
+  body.cetak-hp .srow .sk,body.cetak-hp .srow .sp{font-size:9.5px!important;padding-right:5px}
+  body.cetak-hp .srow.tot{margin:2px 0 0!important;padding:4px 4px!important}
+  body.cetak-hp .srow.big{padding:6px 8px!important;font-size:12px!important;margin:6px 0 2px!important;border-radius:5px}
+  body.cetak-hp .srow.big,body.cetak-hp .srow.big .sp{background:none!important;color:#000!important;border-top:1.5px solid #000;border-bottom:3px double #000;border-radius:0}
+  body.cetak-hp .strip{margin:0 0 6px!important}
+  body.cetak-hp .badge{font-size:9.5px!important;padding:2px 8px!important}
+  /* tabel umum (Buku Besar, Opname): tiap baris jadi kartu */
+  body.cetak-hp table:not(.keep),body.cetak-hp table:not(.keep) tbody,body.cetak-hp table:not(.keep) tr,body.cetak-hp table:not(.keep) td{display:block;width:100%;min-width:0}
+  body.cetak-hp table:not(.keep) thead{display:none!important}
+  body.cetak-hp table{font-size:11px!important}
+  body.cetak-hp table:not(.keep) tr{border:0;border-bottom:1px solid #999;padding:4px 0;margin:0;break-inside:avoid}
+  body.cetak-hp table:not(.keep) td{display:flex;justify-content:space-between;gap:10px;border:0;padding:1px 0!important;text-align:right;overflow-wrap:anywhere;white-space:normal!important}
+  body.cetak-hp table:not(.keep) td::before{content:attr(data-label);flex-shrink:0;color:#555;text-align:left;font-weight:600}
+  body.cetak-hp table:not(.keep) td.empty{display:block;text-align:center}
+  body.cetak-hp table:not(.keep) td.empty::before{display:none}
+  body.cetak-hp table:not(.keep) td input{border:0;padding:0;min-height:0;text-align:right;font:inherit;background:none;width:auto}
+  /* Buku Besar: tanggal + OPR, keterangan, akun lawan, lalu Debet | Kredit | Saldo */
+  body.cetak-hp #bbBody tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:6px}
+  body.cetak-hp #bbBody td{display:block;text-align:left}
+  body.cetak-hp #bbBody td::before{display:none}
+  body.cetak-hp #bbBody td[data-label="Tanggal"]{grid-column:1/3;color:#444;font-size:9.5px}
+  body.cetak-hp #bbBody td[data-label="OPR"]{grid-column:3;text-align:right;color:#444;font-size:9.5px}
+  body.cetak-hp #bbBody td[data-label="Keterangan"]{grid-column:1/-1;font-weight:700}
+  body.cetak-hp #bbBody td[data-label="Keterangan"] .muted{font-weight:400;display:inline;margin-left:6px;font-size:9.5px}
+  body.cetak-hp #bbBody td[data-label="Akun lawan"]{grid-column:1/-1;font-size:10px;color:#333}
+  body.cetak-hp #bbBody td[data-label="Akun lawan"]:empty{display:none}
+  body.cetak-hp #bbBody td.num{text-align:right;margin-top:1px}
+  body.cetak-hp #bbBody td.num::before{display:inline;content:attr(data-label);font-size:8.5px;color:#666;font-weight:600;margin-right:4px}
+  body.cetak-hp #bbBody td.num{display:flex;justify-content:space-between;align-items:baseline}
+  body.cetak-hp #bbBody td[data-label="Debet"]::before{content:'D'}
+  body.cetak-hp #bbBody td[data-label="Kredit"]::before{content:'K'}
+  body.cetak-hp #bbBody td[data-label="Saldo"]{font-weight:700}
+  body.cetak-hp #bbBody td.empty{grid-column:1/-1;text-align:center}
+  /* Neraca Saldo: nama akun di atas, 4 angka di bawahnya */
+  body.cetak-hp table.keep{min-width:0!important;width:100%!important}
+  body.cetak-hp table.keep thead{display:none!important}
+  body.cetak-hp table.keep,body.cetak-hp table.keep tbody{display:block}
+  body.cetak-hp table.keep tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:4px;border-bottom:1px solid #999;padding:4px 0;break-inside:avoid}
+  body.cetak-hp table.keep td{display:block;border:0!important;padding:0!important;white-space:nowrap}
+  body.cetak-hp table.keep td.stick{grid-column:1/-1;position:static!important;max-width:none!important;min-width:0!important;white-space:normal;font-weight:700;background:none!important}
+  body.cetak-hp table.keep td.num::before{display:block;font-size:8px;color:#666;font-weight:600}
+  body.cetak-hp #psBody td.num:nth-child(2)::before{content:'Saldo awal'}
+  body.cetak-hp #psBody td.num:nth-child(3)::before{content:'Debit'}
+  body.cetak-hp #psBody td.num:nth-child(4)::before{content:'Kredit'}
+  body.cetak-hp #psBody td.num:nth-child(5)::before{content:'Saldo akhir'}
+  body.cetak-hp #psBody tr.grp{display:block;border-bottom:1.5px solid #000;padding-top:8px}
+  body.cetak-hp #psBody tr.grp td{font-weight:800;text-transform:uppercase;font-size:10px;letter-spacing:.5px}
+  body.cetak-hp #psBody tr.tot td:nth-child(2),body.cetak-hp #psBody tr.tot td:nth-child(5){visibility:hidden}
+  /* Daftar Jurnal: kartu seperti di layar HP */
+  body.cetak-hp table.entrytable tr{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;row-gap:1px;padding:5px 0}
+  body.cetak-hp table.entrytable tr td{display:block;padding:0!important;text-align:left}
+  body.cetak-hp table.entrytable tr td::before{display:none}
+  body.cetak-hp table.entrytable tr td.c-tgl{grid-column:1;grid-row:1;font-size:9.5px;color:#444}
+  body.cetak-hp table.entrytable tr td.c-opr{grid-column:2;grid-row:1;font-size:9.5px;color:#444;text-align:right}
+  body.cetak-hp table.entrytable tr td.c-ket{grid-column:1;grid-row:2;font-weight:700}
+  body.cetak-hp table.entrytable tr td.c-jml{grid-column:2;grid-row:2;text-align:right;font-weight:800}
+  body.cetak-hp table.entrytable tr td.c-deb,body.cetak-hp table.entrytable tr td.c-kre{grid-column:1/-1;font-size:10px;color:#333}
+  body.cetak-hp table.entrytable tr td.c-deb::before,body.cetak-hp table.entrytable tr td.c-kre::before{display:inline-block;width:12px;font-weight:800}
+  body.cetak-hp table.entrytable tr td.c-deb,body.cetak-hp table.entrytable tr td.c-kre{display:flex;align-items:baseline}
+  body.cetak-hp table.entrytable tr td .akl{flex:1;min-width:0}
+  body.cetak-hp table.entrytable tr td.c-deb::before{content:'D'}
+  body.cetak-hp table.entrytable tr td.c-kre::before{content:'K'}
+  body.cetak-hp table.entrytable tr td.c-act{display:none!important}
+}
+</style>
+<script>
+/* Pasang tata letak cetak HP saat tombol Cetak ditekan di layar HP (Komparasi & invoice tetap versi kertas biasa). */
+(function(){
+  'use strict';
+  function hp(){return Math.min(window.innerWidth||9999,(screen&&screen.width)||9999)<=760;}
+  function pasang(){
+    var pg=document.querySelector('.page.active');
+    if(!hp()||document.body.classList.contains('pos-printing')||(pg&&pg.id==='page-komparasi'))return;
+    document.body.classList.add('cetak-hp');
+  }
+  function lepas(){document.body.classList.remove('cetak-hp');}
+  ['cetakPdf','cetakJurnal'].forEach(function(n){
+    var f=window[n];if(typeof f!=='function')return;
+    window[n]=function(){pasang();return f.apply(this,arguments);};
+  });
+  window.addEventListener('beforeprint',pasang);
+  window.addEventListener('afterprint',function(){setTimeout(lepas,500);});
+})();
+</script>
 </body>
 </html>
