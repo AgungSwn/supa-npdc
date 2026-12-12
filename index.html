@@ -2624,7 +2624,7 @@ body.r-admin .dh-comp{display:none}
 <script>
 // TAMBAHAN BARU: penanda build tampilan, untuk memastikan HP & PC memuat file yang sama
 (function(){var v=document.getElementById('version');if(!v||!v.parentNode||document.getElementById('buildTag'))return;
-var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 04/12-b';v.parentNode.insertAdjacentElement('afterend',t);})();
+var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 12/12-a';v.parentNode.insertAdjacentElement('afterend',t);})();
 </script>
 
 <style id="headerHP">
@@ -2852,6 +2852,8 @@ GROUP.pos='pos';TITLE.pos='POS Diving';
 
 /* ----- Paket ----- */
 '<div class="pos-sub" id="posT-paket" style="display:none">'+
+ '<div class="ph-bar"><span class="muted">Daftar harga semua paket aktif, siap dicetak atau disimpan PDF (HP &amp; PC).</span><button class="btn primary sm" type="button" onclick="posCetakHarga()">'+
+   '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-3px;margin-right:4px"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>Cetak PDF daftar harga</button></div>'+
  '<div class="panel pos-edit"><h3 id="ppJudul">Tambah paket layanan</h3><form id="ppForm" onsubmit="posSavePaket(event)"><input type="hidden" id="ppKode">'+
   '<div class="grid">'+
    '<div class="field full"><label for="ppNama">Nama paket *</label><input id="ppNama" required maxlength="120" placeholder="Contoh: Fun Dive 2 Dive (Manta Point)"></div>'+
@@ -2862,7 +2864,8 @@ GROUP.pos='pos';TITLE.pos='POS Diving';
    '<div class="field full"><label for="ppDesk">Deskripsi (tampil di invoice)</label><input id="ppDesk" maxlength="200" placeholder="Contoh: termasuk peralatan, dive guide, dan snack"></div>'+
    '<div class="field"><label for="ppStatus">Status</label><select id="ppStatus"><option value="Aktif">Aktif</option><option value="Nonaktif">Nonaktif</option></select></div>'+
   '</div><div class="actions"><button class="btn secondary" type="button" onclick="posResetPaket()">Kosongkan</button><button class="btn primary" type="submit">Simpan Paket</button></div></form></div>'+
- '<div class="panel"><div class="tablewrap"><table class="pos-tbl"><thead><tr><th>Kode</th><th>Nama paket</th><th>Kategori</th><th class="num">Harga</th><th>Akun</th><th>Status</th><th class="pos-edit">Aksi</th></tr></thead><tbody id="ppBody"></tbody></table></div></div>'+
+ '<div class="panel">'+
+   '<div class="tablewrap"><table class="pos-tbl"><thead><tr><th>Kode</th><th>Nama paket</th><th>Kategori</th><th class="num">Harga</th><th>Akun</th><th>Status</th><th class="pos-edit">Aksi</th></tr></thead><tbody id="ppBody"></tbody></table></div></div>'+
 '</div>'+
 
 /* ----- Pengaturan ----- */
@@ -3173,6 +3176,28 @@ function renderPaket(){
     '<td data-label="Status"><span class="pill'+(p.status==='Aktif'?'':' off')+'">'+esc(p.status)+'</span></td><td class="act pos-edit"><button class="btn sm secondary" type="button" onclick="posEditPaket('+i+')">Edit</button></td></tr>').join('')
     :'<tr><td class="empty" colspan="7">Belum ada paket. Tambahkan paket di atas, atau ketik item manual saat membuat invoice.</td></tr>';
 }
+/* ----- Cetak PDF daftar harga paket (HP & PC) ----- */
+window.posCetakHarga=function(){
+  const d=P.data;if(!d)return;
+  const aktif=d.paket.filter(p=>p.status==='Aktif');
+  if(!aktif.length){notice('Belum ada paket aktif untuk dicetak.',true);return;}
+  const grup={},urut=[];
+  aktif.forEach(p=>{const k=p.kategori||'Lainnya';if(!grup[k]){grup[k]=[];urut.push(k);}grup[k].push(p);});
+  const akhir=['Tambahan','Add-on','Sewa','Sewa Alat','Lainnya'];urut.sort((x,y)=>(akhir.indexOf(x)>=0)-(akhir.indexOf(y)>=0));
+  const pr=d.profil||{},tgl=tglPanjang(d.hariIni||state.hariIni);
+  let el=$('posHarga');
+  if(!el){el=document.createElement('div');el.id='posHarga';document.body.appendChild(el);}
+  el.innerHTML='<div class="hg-head"><svg aria-hidden="true"><use href="#appicon"/></svg><div><div class="hg-nm">'+esc(pr.nama||'Nusa Penida Dive Center')+'</div>'+
+      '<div class="hg-ad">'+esc([pr.alamat,[pr.telepon,pr.email].filter(Boolean).join(' | ')].filter(Boolean).join(' \u00b7 '))+'</div></div></div>'+
+    '<div class="hg-judul">Daftar Harga Paket Layanan</div><div class="hg-tgl">Berlaku per '+esc(tgl)+' \u00b7 harga dalam Rupiah (IDR)</div>'+
+    urut.map(k=>'<div class="hg-kat">'+esc(k)+'</div><table class="hg-tbl"><tbody>'+
+      grup[k].map(p=>'<tr><td><b>'+esc(p.nama)+'</b>'+(p.deskripsi?'<div class="hg-ds">'+esc(p.deskripsi)+'</div>':'')+'</td>'+
+        '<td class="hg-rp">'+rp(p.harga)+(p.satuan?'<span> / '+esc(p.satuan)+'</span>':'')+'</td></tr>').join('')+'</tbody></table>').join('')+
+    '<div class="hg-kaki">Harga dapat berubah sewaktu-waktu. Hubungi kami untuk pemesanan.</div>';
+  document.body.classList.add('harga-printing');
+  window.scrollTo(0,0);
+  cetakDenganNama('NPDC Paket Layanan '+tgl,()=>document.body.classList.remove('harga-printing'));
+};
 window.posResetPaket=function(){$('ppForm').reset();$('ppKode').value='';$('ppJudul').textContent='Tambah paket layanan';};
 window.posEditPaket=function(i){
   const p=P.data.paket[i];if(!p)return;
@@ -3676,5 +3701,32 @@ window.posWa=function(){
   };
 })();
 </script>
+
+<style>
+/* ===== Cetak daftar harga paket (TAMBAHAN BARU) ===== */
+.ph-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+#posHarga{display:none}
+@media print{
+  @page{size:A4;margin:12mm}
+  body.harga-printing>*:not(#posHarga){display:none!important}
+  body.harga-printing{background:#fff!important}
+  body.harga-printing #posHarga{display:block!important;color:#1f2937;font-size:11pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #posHarga .hg-head{display:flex;align-items:center;gap:12px;padding-bottom:10px;border-bottom:3px solid #0e3a5c}
+  #posHarga .hg-head svg{width:52px;height:52px;flex:0 0 auto}
+  #posHarga .hg-nm{font-size:17pt;font-weight:700;color:#0e3a5c}
+  #posHarga .hg-ad{font-size:9pt;color:#555}
+  #posHarga .hg-judul{font-size:15pt;font-weight:700;margin:10px 0 2px;color:#0e3a5c;letter-spacing:.3px}
+  #posHarga .hg-tgl{font-size:9pt;color:#666;margin-bottom:6px}
+  #posHarga .hg-kat{margin:10px 0 2px;padding:4px 10px;background:#e6f1f8;color:#0e3a5c;font-weight:700;font-size:10.5pt;border-left:4px solid #1d84b5;break-after:avoid;page-break-after:avoid}
+  #posHarga .hg-tbl{width:100%;border-collapse:collapse}
+  #posHarga .hg-tbl tr{break-inside:avoid;page-break-inside:avoid}
+  #posHarga .hg-tbl td{padding:4px 10px;font-size:10.5pt;border-bottom:1px solid #e3e8ec;vertical-align:top}
+  #posHarga .hg-tbl b{font-size:10.5pt;font-weight:600}
+  #posHarga .hg-ds{font-size:8.5pt;color:#666;margin-top:0}
+  #posHarga .hg-rp{text-align:right;white-space:nowrap;font-weight:700;width:34%;font-size:10.5pt}
+  #posHarga .hg-rp span{font-weight:400;color:#666;font-size:9pt}
+  #posHarga .hg-kaki{margin-top:16px;font-size:8.5pt;color:#777;font-style:italic}
+}
+</style>
 </body>
 </html>
