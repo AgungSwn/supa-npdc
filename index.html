@@ -2625,7 +2625,7 @@ body.r-admin .dh-comp{display:none}
 <script>
 // TAMBAHAN BARU: penanda build tampilan, untuk memastikan HP & PC memuat file yang sama
 (function(){var v=document.getElementById('version');if(!v||!v.parentNode||document.getElementById('buildTag'))return;
-var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 18/12-b';v.parentNode.insertAdjacentElement('afterend',t);})();
+var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 18/12-c';v.parentNode.insertAdjacentElement('afterend',t);})();
 </script>
 
 <style id="headerHP">
@@ -3876,13 +3876,27 @@ window.posWa=function(){
 #hpSheet .hs-btn.penuh{grid-column:1/-1}
 #hpSheet .hs-btn svg{width:20px;height:20px}
 @media(min-width:761px){#hpSheet .hs-box{max-width:480px;margin:0 auto;border-radius:22px 22px 0 0}}
+/* Pilihan format di laptop/PC: A4 atau Versi HP */
+#hpPilih{position:fixed;inset:0;z-index:400;display:none;align-items:center;justify-content:center;padding:16px}
+#hpPilih.on{display:flex}
+#hpPilih .hp-back{position:absolute;inset:0;background:rgba(11,46,69,.45)}
+#hpPilih .hp-kotak{position:relative;background:#fff;border-radius:18px;padding:20px;width:min(440px,100%);box-shadow:0 12px 40px rgba(11,46,69,.3)}
+#hpPilih .hp-kotak h3{margin:0 0 4px;font-size:18px;color:#16415f}
+#hpPilih .hp-kotak p{margin:0 0 14px;font-size:13px;color:#5b6b7a}
+#hpPilih .hp-opsi{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#hpPilih .hp-opsi button{border:1.5px solid #cfe0e6;background:#fff;border-radius:14px;padding:14px 10px;cursor:pointer;text-align:center;font-family:inherit;color:#16415f}
+#hpPilih .hp-opsi button:hover{border-color:#0e7490;background:#eef6f9}
+#hpPilih .hp-opsi b{display:block;font-size:15px;margin:6px 0 2px}
+#hpPilih .hp-opsi span{display:block;font-size:11.5px;color:#5b6b7a;line-height:1.35}
+#hpPilih .hp-opsi svg{width:30px;height:30px}
+#hpPilih .hp-batal{margin-top:12px;width:100%;border:0;background:none;color:#5b6b7a;font-weight:700;font-size:14px;cursor:pointer;padding:8px;font-family:inherit}
 </style>
 <script>
 /* ===== TAMBAHAN BARU: Cetak PDF di HP = "PDF versi HP"
    Di layar HP (<= 760px) tombol Cetak PDF pada Buku Besar, Neraca Saldo, Laba Rugi, Neraca, dan Daftar Jurnal
    membuat PDF satu halaman panjang selebar layar HP (tinggal digulir), lalu muncul lembar bawah:
    pratinjau, Bagikan (WhatsApp, Drive, dll. lewat menu berbagi HP), Unduh, Tutup.
-   Di laptop/PC tetap cetak A4 seperti biasa. Komparasi dan Opname tetap cetak biasa. */
+   Di laptop/PC muncul pilihan: A4 (cetak biasa) atau Versi HP. */
 (function(){
   'use strict';
   var LIB={h2c:'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
@@ -3890,7 +3904,9 @@ window.posWa=function(){
   var LEBAR=420, SKALA=2, PER_BLOK=45, MAKS_PT=14000;
   var hasil=null;
 
-  function hp(){return (window.innerWidth||9999)<=760;}
+  var paksaHP=false;   /* true sesaat ketika di laptop memilih "Versi HP" */
+  function layarHP(){return (window.innerWidth||9999)<=760;}
+  function hp(){return paksaHP||layarHP();}
   function muat(url){return new Promise(function(ok,gagal){
     var s=document.createElement('script');s.src=url;s.onload=ok;s.onerror=function(){gagal(new Error('Modul PDF tidak dapat dimuat (periksa koneksi).'));};document.head.appendChild(s);});}
   function siapLib(){
@@ -4161,6 +4177,38 @@ window.posWa=function(){
     if(sesudah)sesudah();
     tampil(o);
   };
+
+  /* ---------- di laptop/PC: tanya dulu A4 atau Versi HP ---------- */
+  var IK_A4='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="2.5" width="14" height="19" rx="1.5"/><path d="M8 7h8M8 10.5h8M8 14h5"/></svg>';
+  var IK_HP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="7" y="2" width="10" height="20" rx="2.2"/><path d="M11 18.5h2"/></svg>';
+  var lanjutPilih=null;
+  function kotakPilih(){
+    var k=$('hpPilih');if(k)return k;
+    k=document.createElement('div');k.id='hpPilih';
+    k.innerHTML='<div class="hp-back"></div><div class="hp-kotak" role="dialog" aria-modal="true" aria-labelledby="hpPilihJ">'+
+      '<h3 id="hpPilihJ">Cetak PDF</h3><p>Pilih bentuk PDF yang diinginkan.</p><div class="hp-opsi">'+
+      '<button type="button" id="hpPilihA4">'+IK_A4+'<b>A4</b><span>Kertas A4, lewat dialog cetak / Simpan sebagai PDF</span></button>'+
+      '<button type="button" id="hpPilihHP">'+IK_HP+'<b>Versi HP</b><span>Satu halaman panjang selebar layar HP, siap Bagikan / Unduh</span></button>'+
+      '</div><button type="button" class="hp-batal" id="hpPilihBatal">Batal</button></div>';
+    document.body.appendChild(k);
+    var tutup=function(){k.classList.remove('on');lanjutPilih=null;};
+    var jalan=function(versiHP){var f=lanjutPilih;tutup();if(!f)return;paksaHP=versiHP;try{f();}finally{paksaHP=false;}};
+    k.querySelector('.hp-back').onclick=tutup;$('hpPilihBatal').onclick=tutup;
+    $('hpPilihA4').onclick=function(){jalan(false);};
+    $('hpPilihHP').onclick=function(){jalan(true);};
+    document.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&k.classList.contains('on'))tutup();});
+    return k;
+  }
+  function denganPilihan(nama){
+    var asli=window[nama];if(typeof asli!=='function')return;
+    window[nama]=function(){
+      var self=this,arg=arguments;
+      if(layarHP())return asli.apply(self,arg);
+      lanjutPilih=function(){asli.apply(self,arg);};
+      kotakPilih().classList.add('on');
+    };
+  }
+  ['cetakPdf','cetakJurnal','posCetak','posCetakHarga'].forEach(denganPilihan);
 })();
 </script>
 </body>
