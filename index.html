@@ -804,6 +804,7 @@ window.addEventListener('unhandledrejection',function(e){t('Galat: '+((e.reason&
     <!-- ================= BUKU BESAR ================= -->
     <section id="page-bukubesar" class="page">
       <button class="backlink" type="button" onclick="showPage('laporan')">← Laporan</button>
+      <button class="btn secondary sm no-print" type="button" id="bbKembali" style="display:none;margin:0 0 8px" onclick="bbKembali()"></button>
       <h1 class="heading">Buku Besar</h1><p class="subtitle">Mutasi satu akun beserta saldo berjalan.</p>
       <div class="actions no-print"><button type="button" class="btn secondary" onclick="cetakPdf()">🖨️ Cetak PDF</button></div>
       <div class="panel">
@@ -827,7 +828,7 @@ window.addEventListener('unhandledrejection',function(e){t('Galat: '+((e.reason&
       <h1 class="heading">Neraca Saldo (Posting)</h1><p class="subtitle">Saldo awal, mutasi debit/kredit, dan saldo akhir tiap akun.</p>
       <div class="actions no-print"><button type="button" class="btn secondary" onclick="cetakPdf()">🖨️ Cetak PDF</button></div>
       <div class="panel"><div class="periodebox" data-p="ps" data-fn="loadPosting"></div>
-        <label class="check"><input type="checkbox" id="psHide" checked onchange="renderPosting()"> Sembunyikan akun tanpa saldo &amp; mutasi</label></div>
+        <label class="check"><input type="checkbox" id="psHide" checked onchange="renderPosting()"> Sembunyikan akun tanpa saldo &amp; mutasi</label><p class="muted no-print klikhint">Klik akun untuk membuka buku besarnya.</p></div>
       <div class="panel"><div class="tablewrap keepwrap"><table class="keep"><thead><tr><th class="stick">Akun</th><th class="num">Saldo awal</th><th class="num">Debit</th><th class="num">Kredit</th><th class="num">Saldo akhir</th></tr></thead><tbody id="psBody"></tbody></table></div></div>
     </section>
 
@@ -837,7 +838,7 @@ window.addEventListener('unhandledrejection',function(e){t('Galat: '+((e.reason&
       <h1 class="heading">Laba Rugi</h1><p class="subtitle" id="lrSub">Pendapatan dan beban per periode.</p>
       <div class="actions no-print"><button type="button" class="btn secondary" onclick="cetakPdf()">🖨️ Cetak PDF</button></div>
       <div class="panel"><div class="periodebox" data-p="lr" data-fn="loadLabaRugi"></div>
-        <label class="check"><input type="checkbox" id="lrZero" onchange="renderLR()"> Tampilkan akun bernilai nol</label></div>
+        <label class="check"><input type="checkbox" id="lrZero" onchange="renderLR()"> Tampilkan akun bernilai nol</label><p class="muted no-print klikhint">Klik akun untuk membuka buku besarnya.</p></div>
       <div id="lrBody"></div>
     </section>
 
@@ -850,7 +851,7 @@ window.addEventListener('unhandledrejection',function(e){t('Galat: '+((e.reason&
         <div class="field"><label for="nrSampai">Per tanggal</label><input type="date" id="nrSampai"></div>
         <div class="chips"><button type="button" class="chip" onclick="setNeraca('hariini')">Hari ini</button><button type="button" class="chip" onclick="setNeraca('akhirbulanlalu')">Akhir bulan lalu</button><button type="button" class="chip" onclick="setNeraca('akhirtahunlalu')">Akhir tahun lalu</button></div>
         <div class="actions"><button type="button" class="btn primary" onclick="loadNeraca()">Tampilkan</button></div>
-        <label class="check"><input type="checkbox" id="nrZero" onchange="renderNeraca()"> Tampilkan akun bernilai nol</label>
+        <label class="check"><input type="checkbox" id="nrZero" onchange="renderNeraca()"> Tampilkan akun bernilai nol</label><p class="muted no-print klikhint">Klik akun untuk membuka buku besarnya.</p>
       </div>
       <div id="nrBody"></div>
     </section>
@@ -1287,7 +1288,7 @@ function renderPosting(){
   ['Aset','Liabilitas','Ekuitas','Pendapatan','Beban','Lainnya'].forEach(g=>{
     const rows=r.baris.filter(x=>x.kategori===g&&!(hide&&!x.awal&&!x.debit&&!x.kredit&&!x.akhir));
     if(!rows.length)return;
-    h+=`<tr class="grp"><td colspan="5">${g}</td></tr>`+rows.map(x=>`<tr><td class="stick"><span class="akk">${esc(x.kode)}</span>${esc(x.nama)}</td><td class="num">${fmt(x.awal)}</td><td class="num">${fmt(x.debit)}</td><td class="num">${fmt(x.kredit)}</td><td class="num"><b>${fmt(x.akhir)}</b></td></tr>`).join('');
+    h+=`<tr class="grp"><td colspan="5">${g}</td></tr>`+rows.map(x=>`<tr class="kebb" data-kode="${esc(x.kode)}" title="Lihat buku besar ${esc(x.kode)}"><td class="stick"><span class="akk">${esc(x.kode)}</span>${esc(x.nama)}</td><td class="num">${fmt(x.awal)}</td><td class="num">${fmt(x.debit)}</td><td class="num">${fmt(x.kredit)}</td><td class="num"><b>${fmt(x.akhir)}</b></td></tr>`).join('');
   });
   h+=`<tr class="tot"><td class="stick">Total mutasi</td><td></td><td class="num">${fmt(r.totalDebit)}</td><td class="num">${fmt(r.totalKredit)}</td><td></td></tr>`;
   $('psBody').innerHTML=h;
@@ -1301,7 +1302,7 @@ function loadLabaRugi(){
 }
 function renderLR(){
   const r=state.lr;if(!r)return;const z=$('lrZero').checked;
-  const row=x=>`<div class="srow"><span class="sk">${esc(x.kode)}</span><span class="sn">${esc(x.nama)}</span><span class="sv">${fmt(x.jumlah)}</span><span class="sp">${pct(x.persen)}</span></div>`;
+  const row=x=>`<div class="srow kebb" data-kode="${esc(x.kode)}" title="Lihat buku besar ${esc(x.kode)}"><span class="sk">${esc(x.kode)}</span><span class="sn">${esc(x.nama)}</span><span class="sv">${fmt(x.jumlah)}</span><span class="sp">${pct(x.persen)}</span></div>`;
   const keep=x=>z||Math.round(x.jumlah)!==0;
   $('lrBody').innerHTML=
    `<div class="stmt"><div class="shead">Pendapatan</div>${r.pendapatan.filter(keep).map(row).join('')}
@@ -1323,13 +1324,13 @@ function setNeraca(m){
 function loadNeraca(){rpc('getNeraca',[$('nrSampai').value],r=>{state.nr=r;renderNeraca();});}
 function renderNeraca(){
   const r=state.nr;if(!r)return;const z=$('nrZero').checked;
-  const row=x=>`<div class="srow nopct"><span class="sk">${esc(x.kode)}</span><span class="sn">${esc(x.nama)}</span><span class="sv">${fmt(x.nilai)}</span></div>`;
+  const row=x=>`<div class="srow nopct kebb" data-kode="${esc(x.kode)}" title="Lihat buku besar ${esc(x.kode)}"><span class="sk">${esc(x.kode)}</span><span class="sn">${esc(x.nama)}</span><span class="sv">${fmt(x.nilai)}</span></div>`;
   const keep=x=>z||Math.round(x.nilai)!==0;
   const tot=(lbl,v)=>`<div class="srow nopct tot"><span></span><span>${lbl}</span><span class="sv">${fmt(v)}</span></div>`;
   /* Akumulasi penyusutan (AP) ditaruh di bawah akun yang disusutkan, lalu ditampilkan nilai bukunya.
      Pasangan dicari dari nama: "AP PERALATAN KANTOR" / "AKUMULASI PENYUSUTAN PERALATAN KANTOR" -> "PERALATAN KANTOR". */
   const stripAP=s=>String(s||'').toUpperCase().replace(/^(AKUMULASI\s+PENYUSUTAN|AKUMULASI|AKUM\.?|A\.?P\.?)\s+/,'').replace(/\s+/g,' ').trim();
-  const rowAP=x=>`<div class="srow nopct ap"><span class="sk">${esc(x.kode)}</span><span class="sn">${esc(x.nama)}</span><span class="sv">${fmt(x.nilai)}</span></div>`;
+  const rowAP=x=>`<div class="srow nopct ap kebb" data-kode="${esc(x.kode)}" title="Lihat buku besar ${esc(x.kode)}"><span class="sk">${esc(x.kode)}</span><span class="sn">${esc(x.nama)}</span><span class="sv">${fmt(x.nilai)}</span></div>`;
   const rowNB=(x,v)=>`<div class="srow nopct nb"><span></span><span class="sn">Nilai buku ${esc(x.nama)}</span><span class="sv">${fmt(v)}</span></div>`;
   const pakai=new Set();
   let tetapHtml='';
@@ -2624,7 +2625,7 @@ body.r-admin .dh-comp{display:none}
 <script>
 // TAMBAHAN BARU: penanda build tampilan, untuk memastikan HP & PC memuat file yang sama
 (function(){var v=document.getElementById('version');if(!v||!v.parentNode||document.getElementById('buildTag'))return;
-var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 12/12-a';v.parentNode.insertAdjacentElement('afterend',t);})();
+var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 18/12-a';v.parentNode.insertAdjacentElement('afterend',t);})();
 </script>
 
 <style id="headerHP">
@@ -2952,7 +2953,7 @@ function selOpts(list,vf,lf,first,sel){return (first!==null&&first!==undefined?'
 const akunOpt=a=>a.k+' \u2014 '+a.n;
 function rekDari(list,k){return (list||[]).find(r=>r.k===k)||null;}
 function rekTeks(r){return r?(r.bank+' '+r.no+(r.an?' a.n. '+r.an:'')):'';}
-const kasOpt=a=>{const r=rekDari(P.data&&P.data.rekening,a.k);return r?(rekTeks(r)+' ('+a.k+')'):akunOpt(a);};
+const kasOpt=a=>{const r=rekDari(P.data&&P.data.rekening,a.k);return akunOpt(a)+(r?' \u00b7 '+rekTeks(r):'');};
 function konfirm(teks,fn,label,inputHtml){
   $('posCfTxt').textContent=teks;$('posCfIn').innerHTML=inputHtml||'';
   const y=$('posCfYes');y.textContent=label||'Ya';
@@ -3585,6 +3586,8 @@ window.posWa=function(){
   #page-bukubesar .panel>.field{max-width:520px}
   #page-komparasi .panel>.grid{max-width:520px}
 }
+/* Kode akun rata: Poppins tidak punya angka lebar-sama (tabular), jadi kode akun memakai Plus Jakarta Sans yang punya. Berlaku di layar dan cetak. */
+.akk,.srow .sk,.pk-kode,td[data-label="Kode"],#pfKas,#paKas,#ppKas2,#ppAkun,#paPend,#paRef,#bbAkun,#fAkun{font-family:'Plus Jakarta Sans',var(--font);font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
 </style>
 <script>
 /* Pilihan cepat periode di Daftar Jurnal */
@@ -3728,5 +3731,347 @@ window.posWa=function(){
   #posHarga .hg-kaki{margin-top:16px;font-size:8.5pt;color:#777;font-style:italic}
 }
 </style>
+<style id="klikBukuBesar">
+/* Akun di Neraca Saldo, Laba Rugi, Neraca bisa diklik -> Buku Besar */
+.kebb{cursor:pointer}
+@media screen{
+  .srow.kebb:hover,tr.kebb:hover td{background:#eef6f9}
+  .srow.kebb:hover .sn,tr.kebb:hover td.stick{color:#0e7490;text-decoration:underline;text-underline-offset:3px}
+}
+.klikhint{font-size:12px;margin:8px 0 0}
+@media print{.klikhint,#bbKembali{display:none!important}}
+</style>
+<script>
+/* ===== TAMBAHAN BARU: klik akun di Neraca Saldo / Laba Rugi / Neraca membuka Buku Besar akun itu =====
+   Periode ikut laporan asal. Neraca (per tanggal) -> awal bulan s/d tanggal neraca. */
+(function(){
+  'use strict';
+  var NAMA={posting:'Neraca Saldo',labarugi:'Laba Rugi',neraca:'Neraca'};
+  var asal='',dariLaporan=false;
+  function periode(hal){
+    if(hal==='posting')return [$('psDari').value,$('psSampai').value];
+    if(hal==='labarugi')return [$('lrDari').value,$('lrSampai').value];
+    var s=$('nrSampai').value||state.hariIni;
+    return [s.slice(0,8)+'01',s];
+  }
+  window.bukaBukuBesar=function(kode,hal){
+    if(!kode)return;
+    var pr=periode(hal);
+    asal=hal;dariLaporan=true;
+    try{window.showPage('bukubesar');}finally{dariLaporan=false;}
+    if(!$('page-bukubesar').classList.contains('active'))return;   // tidak punya akses
+    var b=$('bbKembali');b.textContent='← Kembali ke '+(NAMA[hal]||'laporan');b.style.display='';
+    ensureForm(function(f){
+      var sel=$('bbAkun');
+      if(!sel.options.length)sel.innerHTML=opts(f.akunSemua||f.akun,function(x){return x.Kode_Akun;},akunLabel,'-- Pilih akun --');
+      sel.value=String(kode);
+      if(sel.value!==String(kode)){notice('Akun '+kode+' tidak ada di daftar akun.',true);return;}
+      sel.dispatchEvent(new Event('change',{bubbles:true}));
+      $('bbDari').value=pr[0]||'';$('bbSampai').value=pr[1]||'';
+      ['bbDari','bbSampai'].forEach(function(id){$(id).dispatchEvent(new Event('change',{bubbles:true}));});
+      loadBukuBesar();
+    });
+  };
+  window.bbKembali=function(){var h=asal;if(h)window.showPage(h);};
+  var _show=window.showPage;
+  window.showPage=function(p){
+    if(p==='bukubesar'&&!dariLaporan){var b=$('bbKembali');if(b)b.style.display='none';asal='';}
+    return _show.apply(this,arguments);
+  };
+  [['psBody','posting'],['lrBody','labarugi'],['nrBody','neraca']].forEach(function(x){
+    var el=$(x[0]);if(!el)return;
+    el.addEventListener('click',function(e){
+      var r=e.target.closest('.kebb');if(!r||!el.contains(r))return;
+      bukaBukuBesar(r.getAttribute('data-kode'),x[1]);
+    });
+  });
+})();
+</script>
+<style id="pdfHP">
+/* ===== PDF versi HP: satu halaman panjang selebar layar HP ===== */
+#hpDoc{position:absolute;left:-10000px;top:0;width:420px;background:#fff;color:#1b2a38;font-family:var(--font);-webkit-font-smoothing:antialiased}
+#hpDoc .hp-blok{width:420px;background:#fff;padding:0 14px;box-sizing:border-box}
+#hpDoc .hp-blok.awal{padding-top:14px}
+#hpDoc .hp-blok.akhir{padding-bottom:16px}
+#hpDoc .hp-kepala{background:linear-gradient(135deg,#0b2e45 0%,#16415f 55%,#0e7490 100%);color:#fff;border-radius:14px 14px 0 0;padding:16px 16px 14px;border-bottom:4px solid #f59e6b}
+#hpDoc .hp-eyebrow{font-size:9.5px;letter-spacing:1px;text-transform:uppercase;color:#f8d9a8;font-weight:700}
+#hpDoc .hp-judul{font-size:21px;font-weight:800;line-height:1.2;margin-top:4px}
+#hpDoc .hp-sub{font-size:13px;font-weight:700;margin-top:3px;color:#e6f2f7}
+#hpDoc .hp-per{font-size:11.5px;margin-top:3px;color:#c9e0ea}
+#hpDoc .hp-isi{border:1px solid #e1e9ef;border-top:0;border-radius:0 0 14px 14px;padding:10px 12px 12px}
+#hpDoc .hp-blok.tengah .hp-isi,#hpDoc .hp-blok.tengah{border-radius:0}
+#hpDoc .hp-isi.lanjut{border-radius:0;border-bottom:0;padding-top:0;padding-bottom:0}
+#hpDoc .hp-isi.lanjut.tutup{border-bottom:1px solid #e1e9ef;border-radius:0 0 14px 14px;padding-bottom:12px}
+#hpDoc .hp-info{font-size:11px;color:#5b6b7a;margin:0 0 8px}
+#hpDoc .hp-tiles{display:grid;gap:7px;margin:0 0 6px}
+#hpDoc .hp-tile{border-radius:10px;padding:7px 9px;background:#eef2f5;color:#334155;min-width:0}
+#hpDoc .hp-tile .l{font-size:9px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;opacity:.85}
+#hpDoc .hp-tile .v{font-size:15px;font-weight:800;margin-top:1px;overflow-wrap:anywhere;line-height:1.2}
+#hpDoc .hp-tile.hijau{background:#dcf3e6;color:#166534}
+#hpDoc .hp-tile.merah{background:#fbe0e0;color:#a61b1b}
+#hpDoc .hp-tile.kuning{background:#fdf1d3;color:#8a5a00}
+#hpDoc .hp-tile.biru{background:#dcecf5;color:#0b4a6b}
+#hpDoc .hp-catatan{font-size:11px;font-weight:700;color:#1b2a38;margin:4px 0 2px}
+#hpDoc .hp-garis{border-top:1px solid #e1e9ef;margin:8px 0 4px}
+#hpDoc .hp-th,#hpDoc .hp-tr{display:grid;column-gap:8px;align-items:start}
+#hpDoc .hp-th{font-size:9px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#7b8a97;padding:6px 8px 5px}
+#hpDoc .hp-tr{font-size:11.5px;padding:7px 8px;line-height:1.3}
+#hpDoc .hp-tr.z{background:#f1f6f8}
+#hpDoc .hp-tr .r,#hpDoc .hp-th .r{text-align:right;white-space:nowrap}
+#hpDoc .hp-tr .b{font-weight:700}
+#hpDoc .hp-tr .m{color:#6b7a88;font-size:10px}
+#hpDoc .hp-tr .k{color:#6b7a88;font-size:10.5px;margin-right:5px;font-variant-numeric:tabular-nums}
+#hpDoc .hp-tr .d{color:#166534}
+#hpDoc .hp-tr .c{color:#a61b1b}
+#hpDoc .hp-tr.batal{color:#9aa5ae;text-decoration:line-through}
+#hpDoc .hp-grp{font-size:10px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#0e7490;padding:9px 8px 3px}
+#hpDoc .hp-tot{display:grid;column-gap:8px;font-size:12px;font-weight:800;padding:8px 8px;border-top:1.5px solid #1b2a38;margin-top:2px}
+#hpDoc .hp-kaki{font-size:9.5px;color:#8a97a3;text-align:center;margin-top:10px}
+#hpDoc .hp-badge{display:inline-block;border-radius:999px;padding:2px 9px;font-size:10px;font-weight:800}
+#hpDoc .hp-badge.ok{background:#dcf3e6;color:#166534}
+#hpDoc .hp-badge.bad{background:#fbe0e0;color:#a61b1b}
+/* Laba Rugi & Neraca: memakai baris laporan aplikasi, diberi belang */
+#hpDoc .stmt{box-shadow:none;border:0;padding:0;margin:0;background:none}
+#hpDoc .shead{font-size:10px;padding:9px 8px 3px;color:#0e7490}
+#hpDoc .srow{padding:6px 8px;font-size:11.5px;border-bottom:0;grid-template-columns:34px minmax(0,1fr) auto 44px}
+#hpDoc .srow.nopct{grid-template-columns:34px minmax(0,1fr) auto}
+#hpDoc .srow.z{background:#f1f6f8}
+#hpDoc .srow.tot{margin:2px 0 0;padding:7px 8px;background:#e7eef3;border-bottom:0;grid-template-columns:minmax(0,1fr) auto 44px}
+#hpDoc .srow.nopct.tot{grid-template-columns:minmax(0,1fr) auto}
+#hpDoc .srow.big{margin:8px 0 2px;border-radius:10px;padding:10px 10px;font-size:13px;grid-template-columns:minmax(0,1fr) auto 44px}
+#hpDoc .srow.nopct.big{grid-template-columns:minmax(0,1fr) auto}
+#hpDoc .twocol{display:block}
+#hpDoc .nrfill,#hpDoc .strip{display:none}
+#hpDoc .stmt+.stmt{margin-top:6px}
+/* Lembar bawah */
+#hpSheet{position:fixed;inset:0;z-index:400;display:none}
+#hpSheet.on{display:block}
+#hpSheet .hs-back{position:absolute;inset:0;background:rgba(11,46,69,.45)}
+#hpSheet .hs-box{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:22px 22px 0 0;padding:10px 16px calc(16px + env(safe-area-inset-bottom));max-height:92vh;display:flex;flex-direction:column;box-shadow:0 -8px 30px rgba(0,0,0,.2)}
+#hpSheet .hs-grip{width:44px;height:5px;border-radius:3px;background:#cfd8df;margin:0 auto 10px}
+#hpSheet .hs-judul{text-align:center;font-weight:800;font-size:18px;color:#16415f;margin:0 0 10px}
+#hpSheet .hs-prev{flex:1 1 auto;min-height:120px;overflow-y:auto;-webkit-overflow-scrolling:touch;border-radius:14px;box-shadow:0 2px 14px rgba(11,46,69,.18);background:#fff}
+#hpSheet .hs-prev img{display:block;width:100%;height:auto}
+#hpSheet .hs-info{font-size:13px;color:#5b6b7a;margin:10px 2px}
+#hpSheet .hs-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#hpSheet .hs-btn{min-height:50px;border-radius:12px;font-weight:800;font-size:16px;border:1.5px solid #cfe0e6;background:#fff;color:#16415f;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;font-family:inherit}
+#hpSheet .hs-btn.utama{background:#16a34a;border-color:#16a34a;color:#fff}
+#hpSheet .hs-btn.penuh{grid-column:1/-1}
+#hpSheet .hs-btn svg{width:20px;height:20px}
+@media(min-width:761px){#hpSheet .hs-box{max-width:480px;margin:0 auto;border-radius:22px 22px 0 0}}
+</style>
+<script>
+/* ===== TAMBAHAN BARU: Cetak PDF di HP = "PDF versi HP"
+   Di layar HP (<= 760px) tombol Cetak PDF pada Buku Besar, Neraca Saldo, Laba Rugi, Neraca, dan Daftar Jurnal
+   membuat PDF satu halaman panjang selebar layar HP (tinggal digulir), lalu muncul lembar bawah:
+   pratinjau, Bagikan (WhatsApp, Drive, dll. lewat menu berbagi HP), Unduh, Tutup.
+   Di laptop/PC tetap cetak A4 seperti biasa. Komparasi dan Opname tetap cetak biasa. */
+(function(){
+  'use strict';
+  var LIB={h2c:'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
+           pdf:'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'};
+  var LEBAR=420, SKALA=2, PER_BLOK=45, MAKS_PT=14000;
+  var hasil=null;
+
+  function hp(){return (window.innerWidth||9999)<=760;}
+  function muat(url){return new Promise(function(ok,gagal){
+    var s=document.createElement('script');s.src=url;s.onload=ok;s.onerror=function(){gagal(new Error('Modul PDF tidak dapat dimuat (periksa koneksi).'));};document.head.appendChild(s);});}
+  function siapLib(){
+    var t=[];
+    if(!window.html2canvas)t.push(muat(LIB.h2c));
+    if(!(window.jspdf&&window.jspdf.jsPDF))t.push(muat(LIB.pdf));
+    return Promise.all(t);
+  }
+  function e(s){return esc(s==null?'':s);}
+  function tglPendek(s){return String(tglId(s)).replace(/\s\d{4}$/,'');}
+  function namaFile(){
+    return (namaFileHalaman()||'NPDC Laporan')+'.pdf';
+  }
+  function usaha(){return state.usaha||'Nusa Penida Dive Center';}
+  function jamCetak(){return tglId(state.hariIni)+' '+new Date().toTimeString().slice(0,5);}
+  function per(p){var a=$(p+'Dari').value,b=$(p+'Sampai').value;return (a||b)?(a?tglId(a):'Awal')+' s.d. '+(b?tglId(b):'sekarang'):'Semua tanggal';}
+  function tiles(arr,kol){
+    return '<div class="hp-tiles" style="grid-template-columns:repeat('+(kol||arr.length)+',minmax(0,1fr))">'+
+      arr.map(function(t){return '<div class="hp-tile '+(t[2]||'')+'"><div class="l">'+e(t[0])+'</div><div class="v">'+e(t[1])+'</div></div>';}).join('')+'</div>';
+  }
+  function kepala(judul,sub,periode){
+    return '<div class="hp-kepala"><div class="hp-eyebrow">'+e(usaha())+'</div><div class="hp-judul">'+e(judul)+'</div>'+
+      (sub?'<div class="hp-sub">'+e(sub)+'</div>':'')+(periode?'<div class="hp-per">'+e(periode)+'</div>':'')+'</div>';
+  }
+  /* susun dokumen: blok pertama = kepala + ringkasan + judul kolom; baris dipotong per PER_BLOK supaya gambar tidak terlalu tinggi */
+  function susun(o){
+    var bloks=[], baris=o.baris||[], th=o.th||'';
+    var lanjutan=(o.baris||[]).length>PER_BLOK;
+    var awal=kepala(o.judul,o.sub,o.periode)+'<div class="hp-isi"'+(lanjutan?' style="border-bottom:0;border-radius:0;padding-bottom:0"':'')+'>'+(o.info?'<div class="hp-info">'+o.info+'</div>':'')+(o.atas||'')+(th?'<div class="hp-garis"></div>'+th:'');
+    if(!baris.length){
+      bloks.push('<div class="hp-blok awal akhir">'+awal+(o.bawah||'')+'<div class="hp-kaki">Dicetak '+e(jamCetak())+'</div></div></div>');
+      return bloks;
+    }
+    for(var i=0;i<baris.length;i+=PER_BLOK){
+      var pertama=i===0, terakhir=i+PER_BLOK>=baris.length, isi=baris.slice(i,i+PER_BLOK).join('');
+      var h=pertama?awal+isi:'<div class="hp-isi lanjut'+(terakhir?' tutup':'')+'">'+isi;
+      if(terakhir)h+=(o.bawah||'')+'<div class="hp-kaki">Dicetak '+e(jamCetak())+'</div>';
+      h+='</div>';
+      bloks.push('<div class="hp-blok'+(pertama?' awal':'')+(terakhir?' akhir':'')+'">'+h+'</div>');
+    }
+    return bloks;
+  }
+  function z(i){return i%2?' z':'';}
+
+  /* ---------- isi tiap laporan ---------- */
+  function docBukuBesar(){
+    var r=state.bb;if(!r)return null;
+    var sel=$('bbAkun'),akun=sel&&sel.selectedIndex>=0?sel.options[sel.selectedIndex].text:'';
+    var G='grid-template-columns:40px minmax(0,1fr) 72px 80px';
+    var baris=r.baris.map(function(x,i){
+      var mut=x.debit?'<span class="d">+'+e(fmt(x.debit))+'</span>':(x.kredit?'<span class="c">−'+e(fmt(x.kredit))+'</span>':'-');
+      return '<div class="hp-tr'+z(i)+'" style="'+G+'"><div class="m">'+e(tglPendek(x.tgl))+'<br>'+e(x.opr)+'</div>'+
+        '<div><div class="b">'+e(x.ket)+'</div>'+((x.lawan||x.lawanNama)?'<div class="m">'+(x.lawan?e(x.lawan)+' · ':'')+e(x.lawanNama)+'</div>':'')+(x.ktx?'<div class="m">TX '+e(x.ktx)+'</div>':'')+'</div>'+
+        '<div class="r">'+mut+'</div><div class="r b">'+e(fmt(x.saldo))+'</div></div>';
+    });
+    if(!baris.length)baris=['<div class="hp-tr" style="grid-template-columns:1fr"><div class="m" style="text-align:center">Tidak ada mutasi pada periode ini.</div></div>'];
+    return {judul:'Buku Besar',sub:akun,periode:per('bb'),
+      atas:tiles([['Saldo awal',rp(r.awal),'biru'],['Total debit',rp(r.debit),'hijau'],['Total kredit',rp(r.kredit),'merah'],['Saldo akhir',rp(r.akhir),'kuning']],2)+
+        '<div class="hp-catatan">'+nf.format(r.baris.length)+' transaksi</div>',
+      th:'<div class="hp-th" style="'+G+'"><div>Tgl</div><div>Keterangan</div><div class="r">Mutasi</div><div class="r">Saldo</div></div>',
+      baris:baris,jumlah:r.baris.length+' transaksi'};
+  }
+  function docPosting(){
+    var r=state.ps;if(!r)return null;
+    var hide=$('psHide').checked,G='grid-template-columns:minmax(0,1fr) 92px 96px',baris=[],n=0,i=0;
+    ['Aset','Liabilitas','Ekuitas','Pendapatan','Beban','Lainnya'].forEach(function(g){
+      var rows=r.baris.filter(function(x){return x.kategori===g&&!(hide&&!x.awal&&!x.debit&&!x.kredit&&!x.akhir);});
+      if(!rows.length)return;
+      baris.push('<div class="hp-grp">'+e(g)+'</div>');i=0;
+      rows.forEach(function(x){n++;
+        baris.push('<div class="hp-tr'+z(i++)+'" style="'+G+'"><div><span class="k">'+e(x.kode)+'</span><span class="b">'+e(x.nama)+'</span><div class="m">Saldo awal '+e(fmt(x.awal))+'</div></div>'+
+          '<div class="r"><div class="d">D '+e(fmt(x.debit))+'</div><div class="c">K '+e(fmt(x.kredit))+'</div></div><div class="r b">'+e(fmt(x.akhir))+'</div></div>');
+      });
+    });
+    return {judul:'Neraca Saldo',sub:'Saldo awal, mutasi, dan saldo akhir',periode:per('ps'),
+      atas:tiles([['Total debit',rp(r.totalDebit),'hijau'],['Total kredit',rp(r.totalKredit),'merah']])+'<div class="hp-catatan">'+nf.format(n)+' akun</div>',
+      th:'<div class="hp-th" style="'+G+'"><div>Akun</div><div class="r">Mutasi</div><div class="r">Saldo akhir</div></div>',
+      baris:baris,jumlah:n+' akun'};
+  }
+  function belang(html){
+    var d=document.createElement('div');d.innerHTML=html;
+    d.querySelectorAll('.kebb').forEach(function(x){x.removeAttribute('title');});
+    d.querySelectorAll('.stmt').forEach(function(s){var i=0;[].forEach.call(s.children,function(c){
+      if(c.classList.contains('shead')){i=0;return;}
+      if(c.classList.contains('srow')&&!c.classList.contains('tot')&&!c.classList.contains('big')){if(i%2)c.classList.add('z');i++;}
+    });});
+    return d.innerHTML;
+  }
+  function docLabaRugi(){
+    var r=state.lr;if(!r)return null;
+    return {judul:'Laba Rugi',sub:'Pendapatan dan beban',periode:per('lr'),
+      atas:tiles([['Pendapatan',fmt(r.totalPendapatan),'hijau'],['Beban',fmt(r.totalBeban),'merah'],[r.laba<0?'Rugi bersih':'Laba bersih',fmt(r.laba),r.laba<0?'merah':'biru']])+
+        '<div class="hp-catatan">Laba bersih '+e(pct(r.persenLaba))+' dari pendapatan</div><div class="hp-garis"></div>'+belang($('lrBody').innerHTML)};
+  }
+  function docNeraca(){
+    var r=state.nr;if(!r)return null;var ok=Math.abs(r.selisih)<0.5;
+    return {judul:'Neraca',sub:'Posisi aktiva dan passiva',periode:$('nrSampai').value?'Per '+tglId($('nrSampai').value):'',
+      atas:tiles([['Total aktiva',fmt(r.totalAktiva),'biru'],['Total passiva',fmt(r.totalPassiva),'kuning']])+
+        '<div class="hp-catatan">'+(ok?'<span class="hp-badge ok">Neraca seimbang</span>':'<span class="hp-badge bad">Selisih '+e(rp(r.selisih))+'</span>')+'</div><div class="hp-garis"></div>'+belang($('nrBody').innerHTML)};
+  }
+  function docJurnal(r,info){
+    var G='grid-template-columns:46px minmax(0,1fr) 92px';
+    var tot=r.rows.reduce(function(s,x){return s+(x.status==='Batal'?0:x.total);},0);
+    var ak=function(l,t){return l.map(function(x){return '<div class="m"><b class="'+(t==='D'?'d':'c')+'">'+t+'</b> '+e(x.akun)+' · '+e(x.nama)+'</div>';}).join('');};
+    var baris=r.rows.map(function(x,i){
+      return '<div class="hp-tr'+z(i)+(x.status==='Batal'?' batal':'')+'" style="'+G+'"><div class="m">'+e(tglPendek(x.tgl))+'<br>'+e(x.opr)+(x.src?' · '+e(x.src):'')+'</div>'+
+        '<div><div class="b">'+e(x.ket)+'</div>'+ak(x.debit||[],'D')+ak(x.kredit||[],'K')+'</div><div class="r b">'+e(fmt(x.total))+'</div></div>';
+    });
+    if(!baris.length)baris=['<div class="hp-tr" style="grid-template-columns:1fr"><div class="m" style="text-align:center">Tidak ada jurnal.</div></div>'];
+    return {judul:'Daftar Jurnal',sub:'',periode:info,
+      atas:tiles([['Entri',nf.format(r.total),'biru'],['Total',rp(tot),'hijau']])+(r.rows.length<r.total?'<div class="hp-catatan">Dicetak '+nf.format(r.rows.length)+' pertama</div>':''),
+      th:'<div class="hp-th" style="'+G+'"><div>Tgl</div><div>Keterangan</div><div class="r">Jumlah</div></div>',
+      baris:baris,jumlah:r.rows.length+' jurnal'};
+  }
+
+  /* ---------- gambar -> PDF ---------- */
+  function buatPdf(o){
+    var wadah=$('hpDoc');if(!wadah){wadah=document.createElement('div');wadah.id='hpDoc';document.body.appendChild(wadah);}
+    wadah.innerHTML=susun(o).join('');
+    var bloks=[].slice.call(wadah.children),gambar=[];
+    var jalan=bloks.reduce(function(p,b){return p.then(function(){
+      return window.html2canvas(b,{scale:SKALA,backgroundColor:'#ffffff',useCORS:true,windowWidth:LEBAR,logging:false}).then(function(c){gambar.push(c);});
+    });},Promise.resolve());
+    return jalan.then(function(){
+      wadah.innerHTML='';
+      var W=LEBAR*0.75, hal=[], cur=[], tinggi=0;
+      gambar.forEach(function(c){var h=c.height/SKALA*0.75;if(cur.length&&tinggi+h>MAKS_PT){hal.push({g:cur,h:tinggi});cur=[];tinggi=0;}cur.push(c);tinggi+=h;});
+      if(cur.length)hal.push({g:cur,h:tinggi});
+      var J=window.jspdf.jsPDF,doc=null;
+      hal.forEach(function(p){
+        var H=Math.max(p.h,W+1);
+        if(!doc)doc=new J({unit:'pt',format:[W,H],orientation:'portrait',compress:true});else doc.addPage([W,H],'portrait');
+        var y=0;p.g.forEach(function(c){var h=c.height/SKALA*0.75;doc.addImage(c.toDataURL('image/jpeg',0.82),'JPEG',0,y,W,h,undefined,'FAST');y+=h;});
+      });
+      doc.setProperties({title:namaFile().replace(/\.pdf$/,'')});
+      return {blob:doc.output('blob'),pratinjau:gambar.map(function(c){return c.toDataURL('image/jpeg',0.8);}),halaman:hal.length};
+    });
+  }
+
+  /* ---------- lembar bawah ---------- */
+  var IK_BAGI='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" stroke="currentColor" stroke-width="2"/></svg>';
+  var IK_UNDUH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>';
+  function lembar(){
+    var s=$('hpSheet');if(s)return s;
+    s=document.createElement('div');s.id='hpSheet';
+    s.innerHTML='<div class="hs-back"></div><div class="hs-box" role="dialog" aria-modal="true" aria-labelledby="hsJudul"><div class="hs-grip"></div>'+
+      '<div class="hs-judul" id="hsJudul">PDF versi HP siap</div><div class="hs-prev" id="hsPrev"></div><div class="hs-info" id="hsInfo"></div>'+
+      '<div class="hs-btns"><button type="button" class="hs-btn utama" id="hsBagi">'+IK_BAGI+'Bagikan</button><button type="button" class="hs-btn" id="hsUnduh">'+IK_UNDUH+'Unduh</button>'+
+      '<button type="button" class="hs-btn penuh" id="hsTutup">Tutup</button></div></div>';
+    document.body.appendChild(s);
+    var tutup=function(){s.classList.remove('on');document.body.style.overflow='';};
+    s.querySelector('.hs-back').onclick=tutup;$('hsTutup').onclick=tutup;
+    $('hsUnduh').onclick=unduh;
+    $('hsBagi').onclick=function(){
+      if(!hasil)return;
+      var f=null;try{f=new File([hasil.blob],hasil.nama,{type:'application/pdf'});}catch(er){}
+      if(f&&navigator.canShare&&navigator.canShare({files:[f]})){
+        navigator.share({files:[f],title:hasil.nama.replace(/\.pdf$/,'')}).catch(function(er){if(er&&er.name!=='AbortError')unduh();});
+      }else{notice('HP ini belum mendukung berbagi file dari browser. PDF diunduh, lalu bagikan dari folder Unduhan.');unduh();}
+    };
+    return s;
+  }
+  function unduh(){
+    if(!hasil)return;
+    var u=URL.createObjectURL(hasil.blob),a=document.createElement('a');
+    a.href=u;a.download=hasil.nama;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(u);},60000);
+  }
+  function tampil(o){
+    busy(true);
+    siapLib().then(function(){return buatPdf(o);}).then(function(r){
+      busy(false);
+      hasil={blob:r.blob,nama:namaFile()};
+      var s=lembar();
+      $('hsPrev').innerHTML=r.pratinjau.map(function(u){return '<img alt="" src="'+u+'">';}).join('');
+      $('hsPrev').scrollTop=0;
+      $('hsInfo').textContent=(o.jumlah?o.jumlah+' · ':'')+(r.halaman>1?r.halaman+' halaman panjang':'1 halaman panjang')+' selebar layar HP, tinggal digulir.';
+      s.classList.add('on');document.body.style.overflow='hidden';
+    }).catch(function(er){busy(false);notice('Gagal membuat PDF: '+((er&&er.message)||er),true);});
+  }
+
+  /* ---------- sambungkan ke tombol Cetak PDF ---------- */
+  var BUAT={bukubesar:docBukuBesar,posting:docPosting,labarugi:docLabaRugi,neraca:docNeraca};
+  var _cetak=window.cetakPdf;
+  window.cetakPdf=function(){
+    var pg=document.querySelector('.page.active'),id=pg?pg.id.replace('page-',''):'';
+    if(!hp()||!BUAT[id])return _cetak.apply(this,arguments);
+    var o=BUAT[id]();
+    if(!o){notice('Tampilkan laporannya dulu, lalu tekan Cetak PDF.',true);return;}
+    tampil(o);
+  };
+  var _jurnal=window.cetakJurnal;
+  window.cetakJurnal=function(){
+    if(!hp())return _jurnal.apply(this,arguments);
+    var f={dari:$('fDari').value,sampai:$('fSampai').value,q:$('fCari').value,opr:$('fOpr').value,sumber:$('fSumber').value,akun:$('fAkun').value,urut:$('fUrut').value,page:1,size:5000};
+    rpc('getDaftarJurnal',[f],function(r){tampil(docJurnal(r,cetakInfo_('jurnal').filter(Boolean).join(' · ')));});
+  };
+})();
+</script>
 </body>
 </html>
