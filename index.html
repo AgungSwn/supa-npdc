@@ -2625,7 +2625,7 @@ body.r-admin .dh-comp{display:none}
 <script>
 // TAMBAHAN BARU: penanda build tampilan, untuk memastikan HP & PC memuat file yang sama
 (function(){var v=document.getElementById('version');if(!v||!v.parentNode||document.getElementById('buildTag'))return;
-var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 18/12-a';v.parentNode.insertAdjacentElement('afterend',t);})();
+var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 18/12-b';v.parentNode.insertAdjacentElement('afterend',t);})();
 </script>
 
 <style id="headerHP">
@@ -3830,6 +3830,23 @@ window.posWa=function(){
 #hpDoc .hp-badge{display:inline-block;border-radius:999px;padding:2px 9px;font-size:10px;font-weight:800}
 #hpDoc .hp-badge.ok{background:#dcf3e6;color:#166534}
 #hpDoc .hp-badge.bad{background:#fbe0e0;color:#a61b1b}
+/* Komparasi: nilai per bulan */
+#hpDoc .hp-bln{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 8px;margin-top:4px}
+#hpDoc .hp-bln div{display:flex;justify-content:space-between;gap:4px;font-size:10px;color:#5b6b7a}
+#hpDoc .hp-bln b{color:#1b2a38;font-weight:600;white-space:nowrap}
+#hpDoc .hp-tr.sum{background:#e7eef3;font-weight:800}
+#hpDoc .hp-tr.laba{background:#dcecf5;color:#0b4a6b;font-weight:800}
+/* Invoice di PDF HP */
+#hpDoc .inv-paper{box-shadow:none;margin:0;max-width:none;padding:16px 6px}
+/* Daftar harga paket di PDF HP */
+#hpDoc .hg-kat{margin:10px 0 2px;padding:5px 10px;background:#e6f1f8;color:#0b4a6b;font-weight:800;font-size:11px;letter-spacing:.4px;text-transform:uppercase;border-left:4px solid #1d84b5}
+#hpDoc .hg-tbl{width:100%;border-collapse:collapse}
+#hpDoc .hg-tbl td{padding:7px 8px;font-size:11.5px;border-bottom:1px solid #e3e8ec;vertical-align:top}
+#hpDoc .hg-tbl b{font-weight:700}
+#hpDoc .hg-ds{font-size:10px;color:#6b7a88;margin-top:1px}
+#hpDoc .hg-rp{text-align:right;white-space:nowrap;font-weight:800;width:38%}
+#hpDoc .hg-rp span{display:block;font-weight:400;color:#6b7a88;font-size:9.5px}
+#hpDoc .hg-kaki{margin-top:12px;font-size:10px;color:#7b8a97;font-style:italic;text-align:center}
 /* Laba Rugi & Neraca: memakai baris laporan aplikasi, diberi belang */
 #hpDoc .stmt{box-shadow:none;border:0;padding:0;margin:0;background:none}
 #hpDoc .shead{font-size:10px;padding:9px 8px 3px;color:#0e7490}
@@ -3900,6 +3917,7 @@ window.posWa=function(){
   }
   /* susun dokumen: blok pertama = kepala + ringkasan + judul kolom; baris dipotong per PER_BLOK supaya gambar tidak terlalu tinggi */
   function susun(o){
+    if(o.mentah)return ['<div class="hp-blok awal akhir">'+o.mentah+'</div>'];
     var bloks=[], baris=o.baris||[], th=o.th||'';
     var lanjutan=(o.baris||[]).length>PER_BLOK;
     var awal=kepala(o.judul,o.sub,o.periode)+'<div class="hp-isi"'+(lanjutan?' style="border-bottom:0;border-radius:0;padding-bottom:0"':'')+'>'+(o.info?'<div class="hp-info">'+o.info+'</div>':'')+(o.atas||'')+(th?'<div class="hp-garis"></div>'+th:'');
@@ -3917,6 +3935,7 @@ window.posWa=function(){
     return bloks;
   }
   function z(i){return i%2?' z':'';}
+  function namaDoc(o){return o&&o.nama?bersihNama(o.nama)+'.pdf':namaFile();}
 
   /* ---------- isi tiap laporan ---------- */
   function docBukuBesar(){
@@ -3989,6 +4008,66 @@ window.posWa=function(){
       baris:baris,jumlah:r.rows.length+' jurnal'};
   }
 
+  function docKomparasi(){
+    var k=state.kp;if(!k)return null;
+    var act=k.aktif.map(function(v,i){return v?i:-1;}).filter(function(i){return i>=0;});
+    if(!act.length)return {judul:'Komparasi Laba Rugi',sub:'Tahun '+$('kpTahun').value,periode:'',baris:['<div class="hp-tr" style="grid-template-columns:1fr"><div class="m" style="text-align:center">Belum ada data pada tahun ini.</div></div>']};
+    var ms=[];for(var m=act[0];m<=act[act.length-1];m++)ms.push(m);
+    var zr=$('kpZero').checked,pc=$('kpMode').value==='pct',tp=k.totalPendapatan;
+    var jml=function(a){return a.reduce(function(s,v){return s+v;},0);};
+    var sel=function(v,b){return pc?pct(b?v/b:0):fmt(v);};
+    var G='grid-template-columns:minmax(0,1fr) 100px',baris=[],i=0;
+    var satu=function(x,cls){var t=jml(x.nilai);
+      return '<div class="hp-tr'+(cls?' '+cls:z(i++))+'" style="'+G+'"><div>'+(x.kode?'<span class="k">'+e(x.kode)+'</span>':'')+'<span class="b">'+e(x.nama)+'</span></div><div class="r b">'+e(sel(t,jml(tp)))+'</div>'+
+        '<div class="hp-bln" style="grid-column:1/-1">'+ms.map(function(m){return '<div><span>'+BLN[m]+'</span><b>'+e(sel(x.nilai[m],tp[m]))+'</b></div>';}).join('')+'</div></div>';};
+    var ada=function(x){return zr||jml(x.nilai.map(Math.abs))>0;};
+    baris.push('<div class="hp-grp">Pendapatan</div>');i=0;k.pendapatan.filter(ada).forEach(function(x){baris.push(satu(x));});
+    baris.push(satu({nama:'Total pendapatan',nilai:tp},'sum'));
+    baris.push('<div class="hp-grp">Beban</div>');i=0;k.beban.filter(ada).forEach(function(x){baris.push(satu(x));});
+    baris.push(satu({nama:'Total beban',nilai:k.totalBeban},'sum'));
+    baris.push(satu({nama:'Laba bersih',nilai:k.laba},'laba'));
+    var L=jml(k.laba);
+    return {judul:'Komparasi Laba Rugi',sub:'Per bulan, tahun '+$('kpTahun').value+(pc?' (persen thd pendapatan)':''),periode:BLN[ms[0]]+' s.d. '+BLN[ms[ms.length-1]]+' '+$('kpTahun').value,
+      atas:tiles([['Pendapatan',fmt(jml(tp)),'hijau'],['Beban',fmt(jml(k.totalBeban)),'merah'],[L<0?'Rugi bersih':'Laba bersih',fmt(L),L<0?'merah':'biru']]),
+      th:'<div class="hp-th" style="'+G+'"><div>Akun · per bulan</div><div class="r">Total</div></div>',baris:baris};
+  }
+  function docOpname(){
+    var r=state.op;if(!r)return null;
+    var G='grid-template-columns:minmax(0,1fr) 84px 84px',tb=0,tf=0,diisi=0,beda=0;
+    var baris=r.baris.map(function(x,i){
+      var el=document.querySelector('.fisik[data-i="'+i+'"]'),isi=el&&el.value!=='';
+      var f=isi?readNum(el):null,sl=isi?Math.round(f-x.buku):null;
+      tb+=x.buku;if(isi){tf+=f;diisi++;if(sl)beda++;}
+      return '<div class="hp-tr'+z(i)+'" style="'+G+'"><div><span class="k">'+e(x.kode)+'</span><span class="b">'+e(x.nama)+'</span><div class="m">Buku '+e(fmt(x.buku))+'</div></div>'+
+        '<div class="r">'+(isi?e(fmt(f)):'<span class="m">-</span>')+'</div>'+
+        '<div class="r b">'+(isi?(sl===0?'<span class="d">Cocok</span>':'<span class="c">'+e(nf.format(sl))+'</span>'):'<span class="m">-</span>')+'</div></div>';
+    });
+    return {judul:'Opname Kas',sub:'Saldo buku vs fisik',periode:'Per '+tglId(r.tanggal||$('opTanggal').value),
+      atas:tiles([['Saldo buku',rp(tb),'biru'],['Fisik diisi',diisi?rp(tf):'-','kuning']])+'<div class="hp-catatan">'+diisi+' dari '+r.baris.length+' akun diisi'+(diisi?(beda?' · <span class="hp-badge bad">'+beda+' selisih</span>':' · <span class="hp-badge ok">Semua cocok</span>'):'')+'</div>',
+      th:'<div class="hp-th" style="'+G+'"><div>Akun</div><div class="r">Fisik</div><div class="r">Selisih</div></div>',
+      baris:baris,jumlah:r.baris.length+' akun'};
+  }
+  /* Invoice: salin kertas invoice versi layar HP */
+  function docInvoice(nama){
+    var p=$('posInvPaper');if(!p||!p.innerHTML)return null;
+    var c=p.cloneNode(true);c.removeAttribute('id');c.classList.add('narrow');
+    c.querySelectorAll('[id]').forEach(function(x){x.removeAttribute('id');});
+    var asli=p.querySelectorAll('canvas'),salin=c.querySelectorAll('canvas');
+    [].forEach.call(salin,function(cv,i){try{var im=document.createElement('img');im.src=asli[i].toDataURL();im.style.width='100%';cv.replaceWith(im);}catch(er){}});
+    return {mentah:c.outerHTML,nama:nama,jumlah:'Invoice'};
+  }
+  /* Daftar harga paket: isi #posHarga yang sudah disusun tombolnya */
+  function docHarga(nama){
+    var h=$('posHarga');if(!h)return null;
+    var d=document.createElement('div');d.innerHTML=h.innerHTML;
+    var nm=d.querySelector('.hg-nm'),jd=d.querySelector('.hg-judul'),tg=d.querySelector('.hg-tgl');
+    ['.hg-head','.hg-judul','.hg-tgl'].forEach(function(q){var x=d.querySelector(q);if(x)x.remove();});
+    var kaki=d.querySelector('.hg-kaki');if(kaki)kaki.remove();
+    var baris=[].map.call(d.children,function(x){return x.outerHTML;});
+    return {judul:jd?jd.textContent:'Daftar Harga',sub:nm?nm.textContent:'',periode:tg?tg.textContent:'',baris:baris,
+      bawah:kaki?kaki.outerHTML:'',nama:nama,jumlah:d.querySelectorAll('.hg-tbl tr').length+' paket'};
+  }
+
   /* ---------- gambar -> PDF ---------- */
   function buatPdf(o){
     var wadah=$('hpDoc');if(!wadah){wadah=document.createElement('div');wadah.id='hpDoc';document.body.appendChild(wadah);}
@@ -4008,7 +4087,7 @@ window.posWa=function(){
         if(!doc)doc=new J({unit:'pt',format:[W,H],orientation:'portrait',compress:true});else doc.addPage([W,H],'portrait');
         var y=0;p.g.forEach(function(c){var h=c.height/SKALA*0.75;doc.addImage(c.toDataURL('image/jpeg',0.82),'JPEG',0,y,W,h,undefined,'FAST');y+=h;});
       });
-      doc.setProperties({title:namaFile().replace(/\.pdf$/,'')});
+      doc.setProperties({title:namaDoc(o).replace(/\.pdf$/,'')});
       return {blob:doc.output('blob'),pratinjau:gambar.map(function(c){return c.toDataURL('image/jpeg',0.8);}),halaman:hal.length};
     });
   }
@@ -4046,7 +4125,7 @@ window.posWa=function(){
     busy(true);
     siapLib().then(function(){return buatPdf(o);}).then(function(r){
       busy(false);
-      hasil={blob:r.blob,nama:namaFile()};
+      hasil={blob:r.blob,nama:namaDoc(o)};
       var s=lembar();
       $('hsPrev').innerHTML=r.pratinjau.map(function(u){return '<img alt="" src="'+u+'">';}).join('');
       $('hsPrev').scrollTop=0;
@@ -4056,7 +4135,7 @@ window.posWa=function(){
   }
 
   /* ---------- sambungkan ke tombol Cetak PDF ---------- */
-  var BUAT={bukubesar:docBukuBesar,posting:docPosting,labarugi:docLabaRugi,neraca:docNeraca};
+  var BUAT={bukubesar:docBukuBesar,posting:docPosting,labarugi:docLabaRugi,neraca:docNeraca,komparasi:docKomparasi,opname:docOpname};
   var _cetak=window.cetakPdf;
   window.cetakPdf=function(){
     var pg=document.querySelector('.page.active'),id=pg?pg.id.replace('page-',''):'';
@@ -4070,6 +4149,17 @@ window.posWa=function(){
     if(!hp())return _jurnal.apply(this,arguments);
     var f={dari:$('fDari').value,sampai:$('fSampai').value,q:$('fCari').value,opr:$('fOpr').value,sumber:$('fSumber').value,akun:$('fAkun').value,urut:$('fUrut').value,page:1,size:5000};
     rpc('getDaftarJurnal',[f],function(r){tampil(docJurnal(r,cetakInfo_('jurnal').filter(Boolean).join(' · ')));});
+  };
+  /* Invoice & daftar harga paket memanggil cetakDenganNama: di HP dialihkan ke PDF versi HP */
+  var _nama=window.cetakDenganNama;
+  window.cetakDenganNama=function(nama,sesudah){
+    if(!hp())return _nama.apply(this,arguments);
+    var b=document.body.classList,o=null;
+    if(b.contains('harga-printing'))o=docHarga(nama);
+    else if(b.contains('pos-printing'))o=docInvoice(nama);
+    if(!o)return _nama.apply(this,arguments);
+    if(sesudah)sesudah();
+    tampil(o);
   };
 })();
 </script>
