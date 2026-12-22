@@ -2643,7 +2643,7 @@ body.r-admin .dh-comp{display:none}
 <script>
 // TAMBAHAN BARU: penanda build tampilan, untuk memastikan HP & PC memuat file yang sama
 (function(){var v=document.getElementById('version');if(!v||!v.parentNode||document.getElementById('buildTag'))return;
-var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 22/12-c';v.parentNode.insertAdjacentElement('afterend',t);})();
+var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 22/12-d';v.parentNode.insertAdjacentElement('afterend',t);})();
 </script>
 
 <style id="headerHP">
@@ -2924,7 +2924,7 @@ GROUP.pos='pos';TITLE.pos='POS Diving';
   '<div class="field full"><label for="paPutupEN">Kalimat penutup (English)</label><input id="paPutupEN" maxlength="200"></div>'+
  '</div>'+
  '<h3>Syarat &amp; Ketentuan</h3>'+
- '<p class="muted" style="margin:0 0 8px">Satu baris = satu butir. Baris berawalan <b>##</b> menjadi judul bagian. Teks bawaan hanya contoh: sesuaikan dengan kebijakan Anda sebelum dipakai.</p>'+
+ '<p class="muted" style="margin:0 0 8px">Satu baris = satu butir. Baris berawalan <b>##</b> menjadi judul bagian. Teks ini tampil di invoice dan di link booking. Teks bawaan hanya contoh: sesuaikan dengan kebijakan Anda sebelum dipakai.</p>'+
  '<div class="grid">'+
   '<div class="field full"><label for="paSyID">Syarat &amp; Ketentuan (Indonesia)</label><textarea id="paSyID" rows="12" style="min-height:220px"></textarea><div><button type="button" class="btn secondary sm" onclick="posBawaan(\'ID\')">Kembalikan teks bawaan</button></div></div>'+
   '<div class="field full"><label for="paSyEN">Terms &amp; Conditions (English)</label><textarea id="paSyEN" rows="12" style="min-height:220px"></textarea><div><button type="button" class="btn secondary sm" onclick="posBawaan(\'EN\')">Kembalikan teks bawaan</button></div></div>'+
@@ -3434,7 +3434,7 @@ function panelBooking(d,can){
     h+='<p class="muted">Link booking belum tersedia. Simpan invoice ini dulu.</p>';
   }
   if(d.bookingMasuk&&d.bookingMasuk.length){
-    h+='<p style="margin:10px 0 4px"><b>Bukti DP dari pelanggan:</b></p>'+d.bookingMasuk.map(x=>'<div class="muted">'+esc(x.tgl)+' &middot; <a href="'+esc(x.url)+'" target="_blank" rel="noopener">Lihat bukti</a></div>').join('');
+    h+='<p style="margin:10px 0 4px"><b>Bukti DP dari pelanggan:</b></p>'+d.bookingMasuk.map(x=>'<div class="muted">'+esc(x.tgl)+' &middot; <a href="'+esc(x.url)+'" target="_blank" rel="noopener">Lihat bukti</a>'+(x.setuju?' &middot; Setuju T&amp;C '+esc(x.setuju):'')+'</div>').join('');
   }
   return h;
 }
