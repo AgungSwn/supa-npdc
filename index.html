@@ -2686,7 +2686,7 @@ body.r-admin .dh-comp{display:none}
 <script>
 // TAMBAHAN BARU: penanda build tampilan, untuk memastikan HP & PC memuat file yang sama
 (function(){var v=document.getElementById('version');if(!v||!v.parentNode||document.getElementById('buildTag'))return;
-var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 22/12-h';v.parentNode.insertAdjacentElement('afterend',t);})();
+var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 22/12-i';v.parentNode.insertAdjacentElement('afterend',t);})();
 </script>
 
 <style id="headerHP">
@@ -4681,8 +4681,8 @@ async function tgMuat(){
 .kt-n[hidden]{display:none!important}
 .kt-u{padding:12px 0;border-top:1px solid var(--line)}
 .kt-u:first-child{border-top:0;padding-top:0}
-.kt-u .atas{display:flex;justify-content:space-between;gap:12px;font-weight:700;overflow-wrap:anywhere}
-.kt-u .atas span:last-child{white-space:nowrap}
+.kt-u .atas{font-weight:700;overflow-wrap:anywhere}
+.kt-u .dk .jml{color:var(--text);font-weight:700}
 .kt-u .dk{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:6px 0;font-size:14px}
 .kt-u .dk b{color:var(--muted);font-weight:600}
 .kt-u .actions{margin-top:10px;flex-direction:row}
@@ -5056,8 +5056,8 @@ function kartu(x,verif){
   const a=x.asli,beda=a?[a.ket!==x.ket&&a.ket,Number(a.nominal)!==Number(x.nominal)&&rp(a.nominal),a.debit!==x.debit&&'Debit '+namaAkun(a.debit),a.kredit!==x.kredit&&'Kredit '+namaAkun(a.kredit),a.tgl!==x.tgl&&tglId(a.tgl),a.opr!==x.opr&&'OPR '+a.opr].filter(Boolean):[];
   const aksi=x.status==='Disetujui'?'':x.status==='Ditolak'?ubah+(x.saya?`<button type="button" class="btn secondary sm" data-tarik="${x.id}">Hapus</button>`:''):(verif?`<button type="button" class="btn setuju sm" data-setuju="${x.id}">✓ Verifikasi</button>${ubah}<button type="button" class="btn secondary sm" data-tolak="${x.id}">Tolak</button>`:'')
     +(x.saya?`<button type="button" class="btn secondary sm" data-tarik="${x.id}">Tarik kembali</button>`:'');
-  return `<div class="kt-u" data-id="${x.id}"><div class="atas"><span>${esc(x.ket)}</span><span>${rp(x.nominal)}</span></div>
-    <div class="dk"><b>Debit</b><span>${esc(namaAkun(x.debit))}</span><b>Kredit</b><span>${esc(namaAkun(x.kredit))}</span></div>
+  return `<div class="kt-u" data-id="${x.id}"><div class="atas">${esc(x.ket)}</div>
+    <div class="dk"><b>Debit</b><span>${esc(namaAkun(x.debit))}</span><b>Kredit</b><span>${esc(namaAkun(x.kredit))}</span><b>Jumlah</b><span class="jml">${rp(x.nominal)}</span></div>
     <div class="muted">${tglId(x.tgl)} · OPR ${esc(x.opr)} · ditulis ${esc(x.oleh)}${x.kalimat?'<br>“'+esc(x.kalimat)+'”':''}</div>
     ${beda.length?'<div class="kt-asli">Diperbaiki '+esc(x.pengubah)+'. Sebelumnya: '+esc(beda.join(' · '))+'</div>':''}
     ${st?'<div style="margin-top:6px;font-size:13px">'+st+'</div>':''}${aksi?'<div class="actions">'+aksi+'</div>':''}</div>`;
