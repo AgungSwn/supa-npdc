@@ -96,7 +96,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--lagoon);border-c
 var TOKEN=(new URLSearchParams(location.search).get('b')||'').trim();
 var SB=window.supabase.createClient('https://kgwetvweoyfwskpybaic.supabase.co','sb_publishable_tduyVJpXNxo4Uv0YZ24IrA_DjgNk77H',{auth:{persistSession:false}});
 var L={
- ID:{title:'Form Booking',inv:'Invoice ',ringkas:'Ringkasan Pemesanan',paket:'Paket',total:'Total',dp:'DP yang dibayar',rek:'Transfer ke rekening',
+ ID:{title:'Form Booking',inv:'Invoice ',ringkas:'Ringkasan Pemesanan',paket:'Paket',total:'Total',dp:'DP yang dibayar',rek:'Transfer ke rekening',an:'Nama penerima',
   form:'Data Pemesan',nama:'Nama lengkap',hp:'No. HP / WhatsApp',em:'Email (opsional)',asal:'Alamat / kota asal',tgl:'Tanggal kegiatan',pax:'Jumlah peserta',
   metode:'Metode pembayaran DP',trf:'Transfer bank',bukti:'Bukti pembayaran DP (JPG, PNG, WEBP, atau PDF, maks. 5 MB)',pilih:'Ketuk untuk memilih file',
   syarat:'Syarat & Ketentuan',setuju:'Saya telah membaca dan menyetujui syarat & ketentuan di atas.',setujuWajib:'Centang persetujuan syarat & ketentuan dulu.',
@@ -108,7 +108,7 @@ var L={
   simpan:'Simpan gambar QRIS',
   rekKosong:'Nomor rekening belum tersedia di halaman ini. Silakan hubungi admin kami.',
   gagal:'Gagal terhubung. Periksa internet lalu coba lagi.',done:'Terima kasih!',tutup:'Link tidak dapat dibuka.'},
- EN:{title:'Booking Form',inv:'Invoice ',ringkas:'Booking Summary',paket:'Package',total:'Total',dp:'Deposit to pay',rek:'Transfer to account',
+ EN:{title:'Booking Form',inv:'Invoice ',ringkas:'Booking Summary',paket:'Package',total:'Total',dp:'Deposit to pay',rek:'Transfer to account',an:'Beneficiary name',
   form:'Your Details',nama:'Full name',hp:'Mobile / WhatsApp No.',em:'Email (optional)',asal:'Address / home city',tgl:'Activity date',pax:'Number of participants',
   metode:'Deposit payment method',trf:'Bank transfer',bukti:'Deposit proof (JPG, PNG, WEBP or PDF, max. 5 MB)',pilih:'Tap to choose a file',
   syarat:'Terms & Conditions',setuju:'I have read and agree to the terms & conditions above.',setujuWajib:'Please tick the box to agree to the terms & conditions first.',
@@ -163,7 +163,7 @@ function renderBayar(){
   if(m.value==='QRIS'){
     h+='<img class="qr" src="'+QRIS+'" alt="QRIS"><div class="hint">'+esc(t('scan'))+'</div><a class="btn2" href="'+QRIS+'" download="QRIS-Nusa-Penida-Dive-Center.png">'+esc(t('simpan'))+'</a>';
   }else{
-    h+=(i.rekening||[]).length?'<div class="hint" style="margin-bottom:0">'+esc(t('rek'))+':</div>'+i.rekening.map(function(r){return '<div class="rek"><b>'+esc(r.bank)+' &middot; '+esc(r.no)+'</b>'+(r.an?'a.n. '+esc(r.an):'')+(S.lang==='EN'&&r.swift?'<div>SWIFT code: '+esc(r.swift)+'</div>':'')+'</div>';}).join('')
+    h+=(i.rekening||[]).length?'<div class="hint" style="margin-bottom:0">'+esc(t('rek'))+':</div>'+i.rekening.map(function(r){return '<div class="rek"><b>'+esc(r.bank)+' &middot; '+esc(r.no)+'</b>'+(r.an?'<div>'+esc(t('an'))+': '+esc(r.an)+'</div>':'')+(S.lang==='EN'&&r.swift?'<div>SWIFT code: '+esc(r.swift)+'</div>':'')+(S.lang==='EN'&&r.alamat?'<div>Beneficiary address: '+esc(r.alamat)+'</div>':'')+'</div>';}).join('')
       :'<div class="hint">'+esc(t('rekKosong'))+'</div>';
   }
   box.innerHTML=h;

@@ -2645,7 +2645,7 @@ body.r-admin .dh-comp{display:none}
 <script>
 // TAMBAHAN BARU: penanda build tampilan, untuk memastikan HP & PC memuat file yang sama
 (function(){var v=document.getElementById('version');if(!v||!v.parentNode||document.getElementById('buildTag'))return;
-var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 22/12-d';v.parentNode.insertAdjacentElement('afterend',t);})();
+var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 22/12-e';v.parentNode.insertAdjacentElement('afterend',t);})();
 </script>
 
 <style id="headerHP">
@@ -2979,7 +2979,7 @@ GROUP.pos='pos';TITLE.pos='POS Diving';
  '<div class="grid">'+
   '<div class="field"><label for="paPend">Akun pendapatan bawaan</label><select id="paPend"></select><div class="muted">Dipakai bila paket tidak punya akun pendapatan sendiri.</div></div>'+
   '<div class="field"><label for="paKas">Akun kas/bank bawaan</label><select id="paKas"></select></div>'+
-  '<div class="field full"><label for="paRek">Daftar rekening bank</label><textarea id="paRek" rows="4" maxlength="800" placeholder="1102 | BCA | 1234567890 | Nusa Penida Dive Center&#10;1103 | Mandiri | 9876543210 | Nusa Penida Dive Center"></textarea><div class="muted">Satu baris = satu rekening: <b>Kode akun | Bank | No. rekening | Atas nama | SWIFT code</b>. SWIFT code boleh dikosongkan dan hanya tampil di invoice dan link booking berbahasa Inggris. Kode akun harus akun Aset di Kode Akun. Rekening ini muncul sebagai pilihan di form DP, pelunasan, dan refund, serta dicetak di invoice bila &ldquo;Informasi pembayaran&rdquo; dikosongkan.</div></div>'+
+  '<div class="field full"><label for="paRek">Daftar rekening bank</label><textarea id="paRek" rows="4" maxlength="800" placeholder="1102 | BCA | 1234567890 | Nusa Penida Dive Center&#10;1103 | Mandiri | 9876543210 | Nusa Penida Dive Center"></textarea><div class="muted">Satu baris = satu rekening: <b>Kode akun | Bank | No. rekening | Atas nama | SWIFT code | Alamat penerima</b>. SWIFT code dan alamat penerima boleh dikosongkan. SWIFT code hanya tampil di invoice dan link booking berbahasa Inggris, alamat penerima hanya di link booking berbahasa Inggris. Kode akun harus akun Aset di Kode Akun. Rekening ini muncul sebagai pilihan di form DP, pelunasan, dan refund, serta dicetak di invoice bila &ldquo;Informasi pembayaran&rdquo; dikosongkan.</div></div>'+
   '<div class="field"><label for="paRef">Akun refund (opsional)</label><select id="paRef"></select><div class="muted">Kosong = refund mengurangi akun pendapatan paket. Isi bila ingin akun khusus, mis. Refund Pelanggan.</div></div>'+
  '</div>'+
  '<h3>Invoice</h3>'+
