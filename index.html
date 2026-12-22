@@ -444,7 +444,7 @@ window.addEventListener('unhandledrejection',function(e){t('Galat: '+((e.reason&
       return r.data;
     },
     posPeranSaya: async function () { var a = await fn('akses_saya'); return { peran: a.peran, label: a.label === 'Supervisor' ? 'Supervisor' : a.peran }; },
-    logout: async function () { try { await SB.auth.signOut(); } catch (e) {} return { ok: true }; },
+    logout: async function () { try { await SB.rpc('catat_keluar'); } catch (e) {} try { await SB.auth.signOut(); } catch (e) {} return { ok: true }; },
     ubahSandiSaya: async function (lama, baru) {
       var s = await perluSesi();
       if (String(baru || '').length < 6) throw galat('Sandi baru minimal 6 karakter.');
@@ -709,6 +709,7 @@ window.addEventListener('unhandledrejection',function(e){t('Galat: '+((e.reason&
   <button class="navbtn" data-page="akun" onclick="showPage('akun')">Kode Akun</button>
   <button class="navbtn" data-page="operator" onclick="showPage('operator')">Operator (OPR)</button>
   <button class="navbtn" data-page="user" onclick="showPage('user')">Pengguna</button>
+  <button class="navbtn" data-page="pantau" onclick="showPage('pantau')">Pantau Pengguna</button>
   <div class="navgroup">Pengaturan</div>
   <button class="navbtn" data-page="profil" onclick="showPage('profil')">Profil Usaha</button>
   <button class="navbtn" data-page="sistem" onclick="showPage('sistem')">Informasi</button>
@@ -890,6 +891,7 @@ window.addEventListener('unhandledrejection',function(e){t('Galat: '+((e.reason&
         <button class="hubitem" onclick="showPage('akun')">Kode Akun<small>Bagan akun yang dipakai di jurnal</small></button>
         <button class="hubitem" onclick="showPage('operator')">Operator (OPR)<small>Kode petugas pencatat dan sumbernya</small></button>
         <button class="hubitem" onclick="showPage('user')">Pengguna<small>Daftar pengguna aplikasi</small></button>
+        <button class="hubitem" onclick="showPage('pantau')">Pantau Pengguna<small>Siapa yang sedang online atau offline</small></button>
         <button class="hubitem" onclick="showPage('profil')">Profil Usaha<small>Nama, alamat, dan kontak usaha</small></button>
         <button class="hubitem" onclick="showPage('sistem')">Informasi<small>Versi dan cara kerja aplikasi</small></button>
       </div>
@@ -937,6 +939,17 @@ window.addEventListener('unhandledrejection',function(e){t('Galat: '+((e.reason&
         <div class="field"><label for="userSandi">Sandi (kosongkan jika tidak diubah)</label><input type="password" id="userSandi" autocomplete="new-password" placeholder="Minimal 6 karakter"></div>
       </div><div class="actions"><button type="button" class="btn secondary" onclick="clearMaster('user')">Reset</button><button class="btn primary">Simpan Pengguna</button></div></form></div>
       <div class="panel"><div class="tablewrap"><table><thead><tr><th>Nama</th><th>Email</th><th>Peran</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="userTable"></tbody></table></div></div>
+    </section>
+
+    <!-- ================= PANTAU PENGGUNA (Operator & Pemilik) ================= -->
+    <section id="page-pantau" class="page">
+      <button class="backlink" type="button" onclick="showPage('lainnya')">← Lainnya</button>
+      <h1 class="heading">Pantau Pengguna</h1><p class="subtitle">Siapa yang sedang membuka aplikasi. Diperbarui otomatis tiap 30 detik, jam WITA.</p>
+      <div class="panel">
+        <div class="pt-bar"><span class="badge ok" id="ptOn">Online: -</span><span class="badge" id="ptOff">Offline: -</span><span class="pt-jam" id="ptJam"></span></div>
+        <div class="tablewrap"><table><thead><tr><th>Nama</th><th>Status</th><th>Perangkat</th><th>Halaman terakhir</th><th>Terakhir aktif</th></tr></thead><tbody id="ptTable"><tr><td colspan="5" class="empty">Memuat...</td></tr></tbody></table></div>
+        <p class="pt-ket">Online berarti aplikasi terbuka di layar dalam 2 menit terakhir. Kalau aplikasi ditutup atau pindah ke aplikasi lain, status menjadi offline paling lama 2 menit kemudian.</p>
+      </div>
     </section>
 
     <!-- ================= PROFIL & INFO ================= -->
@@ -1008,8 +1021,8 @@ function rpc(fn,args,ok,fail){
 }
 
 /* ============ Navigasi ============ */
-const GROUP={dashboard:'dashboard',input:'input',jurnal:'jurnal',laporan:'laporan',bukubesar:'laporan',posting:'laporan',labarugi:'laporan',neraca:'laporan',komparasi:'laporan',opname:'laporan',lainnya:'lainnya',akun:'lainnya',operator:'lainnya',user:'lainnya',profil:'lainnya',sistem:'lainnya'};
-const TITLE={dashboard:'Dashboard',input:'Input Jurnal',jurnal:'Daftar Jurnal',laporan:'Laporan',bukubesar:'Buku Besar',posting:'Neraca Saldo',labarugi:'Laba Rugi',neraca:'Neraca',komparasi:'Komparasi',opname:'Opname Kas',lainnya:'Lainnya',akun:'Kode Akun',operator:'Operator (OPR)',user:'Pengguna',profil:'Profil Usaha',sistem:'Informasi'};
+const GROUP={dashboard:'dashboard',input:'input',jurnal:'jurnal',laporan:'laporan',bukubesar:'laporan',posting:'laporan',labarugi:'laporan',neraca:'laporan',komparasi:'laporan',opname:'laporan',lainnya:'lainnya',akun:'lainnya',operator:'lainnya',user:'lainnya',pantau:'lainnya',profil:'lainnya',sistem:'lainnya'};
+const TITLE={dashboard:'Dashboard',input:'Input Jurnal',jurnal:'Daftar Jurnal',laporan:'Laporan',bukubesar:'Buku Besar',posting:'Neraca Saldo',labarugi:'Laba Rugi',neraca:'Neraca',komparasi:'Komparasi',opname:'Opname Kas',lainnya:'Lainnya',akun:'Kode Akun',operator:'Operator (OPR)',user:'Pengguna',pantau:'Pantau Pengguna',profil:'Profil Usaha',sistem:'Informasi'};
 const LOADERS={
   dashboard:()=>loadDashboard(),
   input:()=>initInput(),
@@ -1980,7 +1993,7 @@ const A={peran:'',email:'',nama:''};
 const TK='npdc_sesi';
 const BOLEH={
   Operator:null,
-  Pemilik:['dashboard','input','jurnal','laporan','bukubesar','posting','labarugi','neraca','komparasi','opname','lainnya','akun','operator','user','profil','sistem','pos'],
+  Pemilik:['dashboard','input','jurnal','laporan','bukubesar','posting','labarugi','neraca','komparasi','opname','lainnya','akun','operator','user','pantau','profil','sistem','pos'],
   Admin:['dashboard','input','jurnal','laporan','bukubesar','lainnya','sistem','pos']
 };
 function boleh(p){const l=BOLEH[A.peran];return !!A.peran&&(l===null||l.indexOf(p)>=0);}
@@ -2337,6 +2350,7 @@ html,body,button,input,select,textarea,table,th,td{font-family:var(--font)}
 .navbtn[data-page=akun]{--ic:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M4%209h16M4%2015h16M10%203L8%2021M16%203l-2%2018'/%3E%3C/svg%3E")}
 .navbtn[data-page=operator]{--ic:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='12'%20cy='8'%20r='4'/%3E%3Cpath%20d='M4%2021c0-4%204-6%208-6s8%202%208%206'/%3E%3C/svg%3E")}
 .navbtn[data-page=user]{--ic:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='9'%20cy='8'%20r='3.5'/%3E%3Cpath%20d='M2%2020c0-3.5%203-5.5%207-5.5s7%202%207%205.5M17%204.5a3.5%203.5%200%200%201%200%207M22%2020c0-2.5-1.5-4.2-4-5'/%3E%3C/svg%3E")}
+.navbtn[data-page=pantau]{--ic:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M2%2012h4l3-8%205%2016%203-8h5'/%3E%3C/svg%3E")}
 .navbtn[data-page=profil]{--ic:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Crect%20x='3'%20y='7'%20width='18'%20height='13'%20rx='2'/%3E%3Cpath%20d='M8%207V5a2%202%200%200%201%202-2h4a2%202%200%200%201%202%202v2M3%2013h18'/%3E%3C/svg%3E")}
 .navbtn[data-page=sistem]{--ic:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='12'%20cy='12'%20r='9'/%3E%3Cpath%20d='M12%2011v6M12%207.5v.5'/%3E%3C/svg%3E")}
 /* ---------- 3) DASHBOARD MODERN ---------- */
@@ -2629,7 +2643,7 @@ body.r-admin .dh-comp{display:none}
 <script>
 // TAMBAHAN BARU: penanda build tampilan, untuk memastikan HP & PC memuat file yang sama
 (function(){var v=document.getElementById('version');if(!v||!v.parentNode||document.getElementById('buildTag'))return;
-var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 22/12-a';v.parentNode.insertAdjacentElement('afterend',t);})();
+var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 22/12-b';v.parentNode.insertAdjacentElement('afterend',t);})();
 </script>
 
 <style id="headerHP">
@@ -4230,6 +4244,76 @@ window.posWa=function(){
     };
   }
   ['cetakPdf','cetakJurnal','posCetak','posCetakHarga'].forEach(denganPilihan);
+})();
+</script>
+
+<style>
+/* ===== Pantau Pengguna (TAMBAHAN BARU) ===== */
+.pt-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
+.pt-jam{margin-left:auto;font-size:12.5px;color:var(--muted)}
+.pt-ket{margin:12px 0 0;font-size:12.5px;color:var(--muted)}
+.pt-peran{display:block;font-size:12px;font-weight:400;color:var(--muted)}
+.pt-st{display:inline-flex;align-items:center;gap:7px;font-weight:600;white-space:nowrap;color:#5b6b7a}
+.pt-st::before{content:'';width:9px;height:9px;border-radius:50%;background:#9aa8b5}
+.pt-st.on{color:#166534}.pt-st.on::before{background:#16a34a}
+</style>
+<script>
+/* ===== TAMBAHAN BARU: pantau pengguna online/offline =====
+   Aplikasi memberi kabar ke server (catat_aktif) tiap 45 detik selama terbuka di layar.
+   Dikirim diam-diam: tidak memunculkan tanda memuat, dan kegagalannya tidak mengganggu pemakaian. */
+(function(){
+  'use strict';
+  if(!window.SB||typeof LOADERS==='undefined')return;
+  var berhenti=false,tunda=null;
+  function layarAktif(){return document.visibilityState==='visible';}
+  function belumAda(e){return !!e&&(e.code==='PGRST202'||/Could not find the function/i.test(e.message||''));}
+  async function kabar(){
+    if(berhenti||!window.SESI_TOKEN||!layarAktif())return;
+    try{
+      var r=await SB.rpc('catat_aktif',{p_halaman:$('pageTitle').textContent,p_info:String(navigator.userAgent||'').slice(0,200)});
+      if(belumAda(r.error))berhenti=true;   // SQL 035 belum dijalankan
+    }catch(e){}
+  }
+  function kabarSegera(){clearTimeout(tunda);tunda=setTimeout(kabar,1500);}
+  setInterval(kabar,45000);
+  document.addEventListener('visibilitychange',function(){if(layarAktif()){kabarSegera();if(terbuka())muat();}});
+  // login (roleLabel) dan pindah halaman (pageTitle)
+  var ob=new MutationObserver(kabarSegera);
+  ob.observe($('roleLabel'),{childList:true});ob.observe($('pageTitle'),{childList:true});
+
+  /* ---------- Halaman Pantau Pengguna ---------- */
+  function terbuka(){return !!window.SESI_TOKEN&&$('page-pantau').classList.contains('active');}
+  function waktu(s){return s?tglId(s)+' '+s.slice(11):'';}
+  function lama(d){
+    if(d<60)return 'baru saja';
+    if(d<3600)return Math.floor(d/60)+' menit lalu';
+    if(d<86400)return Math.floor(d/3600)+' jam lalu';
+    return Math.floor(d/86400)+' hari lalu';
+  }
+  function baris(u){
+    var on=u.alat.filter(function(a){return a.online;}),a=on[0]||u.alat[0];
+    var akhir=on.length?'Sejak '+waktu(a.mulai):a?waktu(a.terakhir)+' ('+(a.keluar?'keluar, ':'')+lama(a.detik)+')':u.masuk?'Login '+waktu(u.masuk):'Belum pernah masuk';
+    var alat=on.length?on.map(function(x){return x.jenis;}).join(' + '):a?a.jenis:'-';
+    return '<tr><td data-label="Nama"><span><b>'+esc(u.nama)+'</b>'+(u.saya?' (Anda)':'')+'<span class="pt-peran">'+esc(u.peran)+'</span></span></td>'+
+      '<td data-label="Status"><span class="pt-st'+(on.length?' on':'')+'">'+(on.length?'Online':'Offline')+'</span></td>'+
+      '<td data-label="Perangkat">'+esc(alat)+'</td><td data-label="Halaman terakhir">'+esc((a&&a.halaman)||'-')+'</td>'+
+      '<td data-label="Terakhir aktif">'+esc(akhir)+'</td></tr>';
+  }
+  function pesan(t){$('ptTable').innerHTML='<tr><td colspan="5" class="empty">'+esc(t)+'</td></tr>';$('ptOn').textContent='Online: -';$('ptOff').textContent='Offline: -';$('ptJam').textContent='';}
+  async function muat(){
+    var r;
+    try{r=await SB.rpc('pantau_pengguna');}catch(e){r={error:e};}
+    if(!terbuka())return;
+    if(r.error){pesan(belumAda(r.error)?'Fitur ini belum aktif di database. Jalankan SQL 035 di Supabase dulu.':'Gagal memuat status pengguna. Akan dicoba lagi otomatis.');return;}
+    var d=(r.data||[]).map(function(u){u.on=u.alat.some(function(a){return a.online;});return u;});
+    d.sort(function(a,b){return (b.on-a.on)||((a.alat[0]?a.alat[0].detik:1e12)-(b.alat[0]?b.alat[0].detik:1e12));});
+    var n=d.filter(function(u){return u.on;}).length;
+    $('ptOn').textContent='Online: '+n;$('ptOff').textContent='Offline: '+(d.length-n);
+    $('ptJam').textContent='Diperbarui '+new Date(Date.now()+8*3600000).toISOString().slice(11,19);
+    $('ptTable').innerHTML=d.map(baris).join('');
+  }
+  LOADERS.pantau=muat;
+  setInterval(function(){if(terbuka()&&layarAktif())muat();},30000);
 })();
 </script>
 </body>
