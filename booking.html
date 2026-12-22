@@ -41,6 +41,12 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--lagoon);border-c
 .metode label.on{border-color:var(--lagoon);background:#e6f4f7;color:var(--lagoon)}
 .file{border:1px dashed #9fb6c4;border-radius:10px;padding:14px;text-align:center;cursor:pointer;background:#fbfdfe}
 .file.ada{border-style:solid;border-color:var(--green);background:#f0fdf4}
+.tnc{max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fbfdfe;font-size:14px;-webkit-overflow-scrolling:touch}
+.tnc:focus-visible{outline:2px solid var(--lagoon)}
+.tnc .sh{font-weight:700;color:var(--deep);margin:12px 0 4px}.tnc .sh:first-child{margin-top:0}
+.tnc ol{margin:0;padding-left:20px}.tnc li{margin:0 0 6px}
+.agree{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid #c8d4de;border-radius:10px;background:#fff;font-size:14px;cursor:pointer;margin-top:4px}
+.agree input{width:22px;height:22px;min-height:0;margin:0;flex-shrink:0}
 .btn{width:100%;border:0;border-radius:10px;background:var(--lagoon);color:#fff;font-size:16px;font-weight:700;padding:13px;min-height:48px;cursor:pointer}
 .btn:disabled{opacity:.6}
 .err{color:var(--red);font-size:13px;font-weight:600;margin:8px 0 0;min-height:18px}
@@ -74,6 +80,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--lagoon);border-c
    <div class="field"><label for="fTgl" id="lTgl"></label><input type="date" id="fTgl"></div>
    <div class="field"><label for="fPax" id="lPax"></label><input type="number" id="fPax" min="1" max="99" inputmode="numeric"></div>
   </div>
+  <div class="field hide" id="boxSyarat"><label id="lSyarat"></label><div class="tnc" id="tnc" tabindex="0" role="region" aria-labelledby="lSyarat"></div>
+   <label class="agree" id="agreeBox"><input type="checkbox" id="fSetuju"><span id="tSetuju"></span></label></div>
   <div class="field"><label id="lMetode"></label><div class="metode"><label id="mQ" class="hide"><input type="radio" name="metode" value="QRIS">QRIS</label><label id="mT"><input type="radio" name="metode" value="Transfer"><span id="lTrf"></span></label></div><div class="bayar hide" id="bayarBox"></div></div>
   <div class="field"><label id="lBukti"></label><div class="file" id="fileBox"><span id="fileTxt"></span></div><input type="file" id="fBukti" accept="image/jpeg,image/png,image/webp,application/pdf" class="hide"></div>
   <div class="field"><label for="fCat" id="lCat"></label><textarea id="fCat" maxlength="500"></textarea></div>
@@ -91,6 +99,7 @@ var L={
  ID:{title:'Form Booking',inv:'Invoice ',ringkas:'Ringkasan Pemesanan',paket:'Paket',total:'Total',dp:'DP yang dibayar',rek:'Transfer ke rekening',
   form:'Data Pemesan',nama:'Nama lengkap',hp:'No. HP / WhatsApp',em:'Email (opsional)',asal:'Alamat / kota asal',tgl:'Tanggal kegiatan',pax:'Jumlah peserta',
   metode:'Metode pembayaran DP',trf:'Transfer bank',bukti:'Bukti pembayaran DP (JPG, PNG, WEBP, atau PDF, maks. 5 MB)',pilih:'Ketuk untuk memilih file',
+  syarat:'Syarat & Ketentuan',setuju:'Saya telah membaca dan menyetujui syarat & ketentuan di atas.',setujuWajib:'Centang persetujuan syarat & ketentuan dulu.',
   cat:'Catatan (opsional)',kirim:'Kirim',kirimi:'Mengirim...',unggah:'Mengunggah bukti...',wajib:'Mohon lengkapi semua isian bertanda.',
   emailBad:'Format email tidak valid.',hpBad:'Nomor HP tidak valid.',tglBad:'Tanggal kegiatan tidak valid.',paxBad:'Jumlah peserta harus 1 sampai 99.',
   fileBad:'Bukti DP harus berupa JPG, PNG, WEBP, atau PDF.',fileBesar:'Ukuran bukti maksimal 5 MB.',fileWajib:'Bukti DP wajib diunggah.',
@@ -102,6 +111,7 @@ var L={
  EN:{title:'Booking Form',inv:'Invoice ',ringkas:'Booking Summary',paket:'Package',total:'Total',dp:'Deposit to pay',rek:'Transfer to account',
   form:'Your Details',nama:'Full name',hp:'Mobile / WhatsApp No.',em:'Email (optional)',asal:'Address / home city',tgl:'Activity date',pax:'Number of participants',
   metode:'Deposit payment method',trf:'Bank transfer',bukti:'Deposit proof (JPG, PNG, WEBP or PDF, max. 5 MB)',pilih:'Tap to choose a file',
+  syarat:'Terms & Conditions',setuju:'I have read and agree to the terms & conditions above.',setujuWajib:'Please tick the box to agree to the terms & conditions first.',
   cat:'Notes (optional)',kirim:'Submit',kirimi:'Sending...',unggah:'Uploading proof...',wajib:'Please complete all required fields.',
   emailBad:'Invalid email format.',hpBad:'Invalid phone number.',tglBad:'Invalid activity date.',paxBad:'Number of participants must be 1 to 99.',
   fileBad:'Deposit proof must be JPG, PNG, WEBP or PDF.',fileBesar:'Proof must be at most 5 MB.',fileWajib:'Deposit proof is required.',
@@ -131,7 +141,19 @@ function render(){
   set('tForm',t('form'));set('lNama',t('nama')+' *');set('lHp',t('hp')+' *');set('lEm',t('em'));set('lAsal',t('asal')+' *');
   set('lTgl',t('tgl')+' *');set('lPax',t('pax')+' *');set('lMetode',t('metode')+' *');set('lTrf',t('trf'));set('lBukti',t('bukti')+' *');
   set('fileTxt',S.file?S.file.name:t('pilih'));set('lCat',t('cat'));set('bKirim',t('kirim'));set('tDone',t('done'));
+  set('lSyarat',t('syarat')+' *');set('tSetuju',t('setuju'));$('tnc').innerHTML=syaratHtml(syarat());$('boxSyarat').className='field'+(syarat()?'':' hide');
   if(S.hasil)set('tDoneTxt',S.hasil[S.lang]||'');
+}
+// Teks dari POS Diving > Pengaturan. Kalau satu bahasa kosong, pakai bahasa lainnya.
+function syarat(){var y=(S.info&&S.info.syarat)||{};return String(y[S.lang]||y.ID||y.EN||'').trim();}
+function syaratHtml(txt){
+  var h='',buka=false;
+  txt.split(/\r?\n/).forEach(function(l){
+    l=l.trim();if(!l)return;
+    if(l.indexOf('##')===0){if(buka){h+='</ol>';buka=false;}h+='<div class="sh">'+esc(l.replace(/^#+\s*/,''))+'</div>';}
+    else{if(!buka){h+='<ol>';buka=true;}h+='<li>'+esc(l)+'</li>';}
+  });
+  return h+(buka?'</ol>':'');
 }
 function renderBayar(){
   var m=document.querySelector('input[name=metode]:checked'),i=S.info,h='',box=$('bayarBox');
@@ -149,6 +171,7 @@ function renderBayar(){
 function tandai(id,bad){$(id).classList.toggle('bad',!!bad);}
 document.querySelectorAll('input[name=metode]').forEach(function(r){r.addEventListener('change',renderBayar);});
 if(!QRIS)$('mT').querySelector('input').checked=true;
+$('fSetuju').onchange=function(){if(this.checked){tandai('agreeBox',false);if($('fErr').textContent===t('setujuWajib'))set('fErr','');}};
 $('fileBox').onclick=function(){$('fBukti').click();};
 $('fBukti').onchange=function(){var f=this.files&&this.files[0];S.file=f||null;$('fileBox').className='file'+(f?' ada':'');set('fileTxt',f?f.name:t('pilih'));};
 $('bID').onclick=function(){S.lang='ID';render();};
@@ -157,6 +180,7 @@ $('bKirim').onclick=function(){
   var m=document.querySelector('input[name=metode]:checked');
   var d={nama:$('fNama').value.trim(),hp:$('fHp').value.trim(),email:$('fEm').value.trim(),asal:$('fAsal').value.trim(),
          tglKegiatan:$('fTgl').value,jumlahPeserta:parseInt($('fPax').value,10)||0,metode:m?m.value:'',catatan:$('fCat').value.trim()};
+  var perluSetuju=!!syarat();if(perluSetuju)d.setuju=$('fSetuju').checked;tandai('agreeBox',false);
   var ids=['fNama','fHp','fAsal','fTgl','fPax'],vals=[d.nama,d.hp,d.asal,d.tglKegiatan,d.jumlahPeserta],kosong=false;tandai('fEm',false);
   for(var i=0;i<ids.length;i++){var k=!vals[i];tandai(ids[i],k);if(k)kosong=true;}
   var err='';
@@ -165,6 +189,7 @@ $('bKirim').onclick=function(){
   else if(d.hp.replace(/[^0-9]/g,'').length<6){err=t('hpBad');tandai('fHp',true);}
   else if(d.tglKegiatan<hariIni()){err=t('tglBad');tandai('fTgl',true);}
   else if(d.jumlahPeserta<1||d.jumlahPeserta>99){err=t('paxBad');tandai('fPax',true);}
+  else if(perluSetuju&&!d.setuju){err=t('setujuWajib');tandai('agreeBox',true);try{$('agreeBox').scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}}
   else if(!S.file)err=t('fileWajib');
   else if(!EXT[S.file.type])err=t('fileBad');
   else if(S.file.size>5*1024*1024)err=t('fileBesar');
