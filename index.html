@@ -2882,7 +2882,7 @@ GROUP.pos='pos';TITLE.pos='POS Diving';
  '<div class="grid">'+
   '<div class="field"><label for="paPend">Akun pendapatan bawaan</label><select id="paPend"></select><div class="muted">Dipakai bila paket tidak punya akun pendapatan sendiri.</div></div>'+
   '<div class="field"><label for="paKas">Akun kas/bank bawaan</label><select id="paKas"></select></div>'+
-  '<div class="field full"><label for="paRek">Daftar rekening bank</label><textarea id="paRek" rows="4" maxlength="800" placeholder="1102 | BCA | 1234567890 | Nusa Penida Dive Center&#10;1103 | Mandiri | 9876543210 | Nusa Penida Dive Center"></textarea><div class="muted">Satu baris = satu rekening: <b>Kode akun | Bank | No. rekening | Atas nama</b>. Kode akun harus akun Aset di Kode Akun. Rekening ini muncul sebagai pilihan di form DP, pelunasan, dan refund, serta dicetak di invoice bila &ldquo;Informasi pembayaran&rdquo; dikosongkan.</div></div>'+
+  '<div class="field full"><label for="paRek">Daftar rekening bank</label><textarea id="paRek" rows="4" maxlength="800" placeholder="1102 | BCA | 1234567890 | Nusa Penida Dive Center&#10;1103 | Mandiri | 9876543210 | Nusa Penida Dive Center"></textarea><div class="muted">Satu baris = satu rekening: <b>Kode akun | Bank | No. rekening | Atas nama | SWIFT code</b>. SWIFT code boleh dikosongkan dan hanya tampil di invoice dan link booking berbahasa Inggris. Kode akun harus akun Aset di Kode Akun. Rekening ini muncul sebagai pilihan di form DP, pelunasan, dan refund, serta dicetak di invoice bila &ldquo;Informasi pembayaran&rdquo; dikosongkan.</div></div>'+
   '<div class="field"><label for="paRef">Akun refund (opsional)</label><select id="paRef"></select><div class="muted">Kosong = refund mengurangi akun pendapatan paket. Isi bila ingin akun khusus, mis. Refund Pelanggan.</div></div>'+
  '</div>'+
  '<h3>Invoice</h3>'+
@@ -3273,13 +3273,21 @@ function syaratHtml(txt){
   if(open)out+='</ol>';
   return out;
 }
+// Sisipkan SWIFT code tepat di bawah baris yang memuat nomor rekeningnya (hanya dipakai di invoice English).
+function tambahSwift(teks,rek){
+  const angka=x=>String(x||'').replace(/[\s.-]/g,'');
+  return String(teks).split(/\r?\n/).map(l=>{
+    const r=(rek||[]).find(x=>x.swift&&angka(x.no)&&angka(l).includes(angka(x.no)));
+    return r&&!String(teks).toUpperCase().includes(r.swift)?l+'\nSWIFT code: '+r.swift:l;
+  }).join('\n');
+}
 function renderInvoice(d){
   const en=d.bahasa==='EN',t=TX[d.bahasa]||TX.ID,F=x=>fdt(x,d.bahasa);
   const stLabel=d.statusBayar==='dp'?(en?d.labelDp.toUpperCase()+' RECEIVED':d.labelDp.toUpperCase()+' DITERIMA'):t.st[d.statusBayar];
   const aktif=d.bayar.filter(p=>p.status!=='Batal');
   const tglKeg=d.tglLayanan?(F(d.tglLayanan)+(d.tglLayananAkhir&&d.tglLayananAkhir!==d.tglLayanan?t.sep+F(d.tglLayananAkhir):'')):'';
   const typ=j=>j==='DP'?d.labelDp:(t.typ[j]||j);
-  const infoTeks=d.infoBayar||(d.rekening||[]).map(r=>r.bank+' \u2022 '+r.no+(r.an?(d.bahasa==='EN'?' a/n ':' a.n. ')+r.an:'')).join('\n');
+  const infoTeks=d.infoBayar?tambahSwift(d.infoBayar,en?d.rekening:[]):(d.rekening||[]).map(r=>r.bank+' \u2022 '+r.no+(r.an?(en?' a/n ':' a.n. ')+r.an:'')+(en&&r.swift?'\nSWIFT code: '+r.swift:'')).join('\n');
   const info=infoTeks?'<div class="inv-sec"><h4>'+t.pay+'</h4><div class="inv-pre">'+esc(infoTeks)+'</div></div>':'';
   return ''+
   '<div class="inv-head"><div class="inv-brand"><svg aria-hidden="true"><use href="#appicon"/></svg><div><div class="nm">'+esc(d.profil.nama||'')+'</div><div class="ad">'+esc([d.profil.alamat,[d.profil.telepon,d.profil.email].filter(Boolean).join(' | ')].filter(Boolean).join('\n'))+'</div></div></div>'+
