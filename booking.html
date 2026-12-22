@@ -141,7 +141,7 @@ function renderBayar(){
   if(m.value==='QRIS'){
     h+='<img class="qr" src="'+QRIS+'" alt="QRIS"><div class="hint">'+esc(t('scan'))+'</div><a class="btn2" href="'+QRIS+'" download="QRIS-Nusa-Penida-Dive-Center.png">'+esc(t('simpan'))+'</a>';
   }else{
-    h+=(i.rekening||[]).length?'<div class="hint" style="margin-bottom:0">'+esc(t('rek'))+':</div>'+i.rekening.map(function(r){return '<div class="rek"><b>'+esc(r.bank)+' &middot; '+esc(r.no)+'</b>'+(r.an?'a.n. '+esc(r.an):'')+'</div>';}).join('')
+    h+=(i.rekening||[]).length?'<div class="hint" style="margin-bottom:0">'+esc(t('rek'))+':</div>'+i.rekening.map(function(r){return '<div class="rek"><b>'+esc(r.bank)+' &middot; '+esc(r.no)+'</b>'+(r.an?'a.n. '+esc(r.an):'')+(S.lang==='EN'&&r.swift?'<div>SWIFT code: '+esc(r.swift)+'</div>':'')+'</div>';}).join('')
       :'<div class="hint">'+esc(t('rekKosong'))+'</div>';
   }
   box.innerHTML=h;
