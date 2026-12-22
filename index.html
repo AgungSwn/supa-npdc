@@ -574,6 +574,8 @@ window.addEventListener('unhandledrejection',function(e){t('Galat: '+((e.reason&
     posSimpanPaket: async function (d) { return await fn('pos_simpan_paket', { d: d || {} }); },
     posSimpanPengaturan: async function (d) { return await fn('pos_simpan_pengaturan', { d: d || {} }); },
     posBuatLinkForm: async function (no, ulang) { return await fn('pos_buat_link', { p_no: String(no || ''), p_ulang: !!ulang }); },
+    posPelangganDaftar: async function (f) { return await fn('pos_pelanggan_daftar', { f: f || {} }); },
+    posPelangganRiwayat: async function (nama) { return await fn('pos_pelanggan_riwayat', { p_nama: String(nama || '') }); },
     posHapusPeserta: async function (id) { return await fn('pos_hapus_peserta', { p_id: String(id || '') }); },
     batalkanJurnal: async function (id, alasan) { return await fn('batal_jurnal', { p_nomor: String(id || ''), p_alasan: alasan || null }); },
     getPrediksiInput: async function () { return await fn('prediksi_input'); },
@@ -2670,6 +2672,17 @@ var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.t
 .pos-tabs button{border:1px solid #c8d4de;background:#fff;color:#27465b;border-radius:20px;padding:8px 16px;font-size:14px;font-weight:700;cursor:pointer;min-height:40px}
 .pos-tabs button.on{background:var(--lagoon);border-color:var(--lagoon);color:#fff}
 .pos-warn{background:#fef3c7;border:1px solid #fcd34d;color:#78350f;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13px;font-weight:600}
+.pl-pilih{position:relative}
+.pl-saran{position:absolute;left:0;right:0;top:100%;z-index:30;margin-top:4px;background:#fff;border:1px solid #c8d4de;border-radius:10px;box-shadow:0 10px 26px rgba(11,46,69,.2);overflow:hidden}
+.pl-saran[hidden]{display:none}
+.pl-saran button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #e6edf2;background:#fff;color:inherit;font:inherit;padding:10px 14px;min-height:44px;cursor:pointer}
+.pl-saran button:last-child{border-bottom:0}
+.pl-saran button:hover,.pl-saran button.on{background:#eaf4f7}
+.pl-saran .muted{overflow-wrap:anywhere}
+.pl-nama{border:0;background:none;padding:0;font:inherit;font-weight:700;color:var(--lagoon);text-align:left;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+#plBody td,#plRwBody td{overflow-wrap:anywhere}
+#plBody td.num,#plRwBody td.num{white-space:nowrap}
+body.r-pemilik #plBody td.act .btn,body.r-pemilik #plRwBody td.act .btn{display:inline-block}
 .pos-sub h3{margin:18px 0 8px;font-size:15px}
 .pos-sub h3:first-child{margin-top:0}
 /* ----- form: nama di kiri, isian di kanan, tersusun ke bawah ----- */
@@ -2830,6 +2843,7 @@ GROUP.pos='pos';TITLE.pos='POS Diving';
   '<button type="button" class="pos-edit" data-t="baru" onclick="posTab(\'baru\')">Invoice Baru</button>'+
   '<button type="button" data-t="daftar" onclick="posTab(\'daftar\')">Daftar Invoice<span class="bd-n" hidden></span></button>'+
   '<button type="button" data-t="paket" onclick="posTab(\'paket\')">Paket Layanan</button>'+
+  '<button type="button" data-t="pelanggan" onclick="posTab(\'pelanggan\')">Pelanggan</button>'+
   '<button type="button" data-t="atur" onclick="posTab(\'atur\')">Pengaturan</button>'+
 '</div>'+
 '<div id="posWarn" class="pos-warn" style="display:none"></div>'+
@@ -2842,7 +2856,7 @@ GROUP.pos='pos';TITLE.pos='POS Diving';
   '<div class="grid">'+
    '<div class="field"><label for="pfTgl">Tanggal invoice *</label><input type="date" id="pfTgl" required></div>'+
    '<div class="field"><label for="pfOpr">OPR *</label><select id="pfOpr" required></select></div>'+
-   '<div class="field full"><label for="pfNama">Nama pelanggan</label><input id="pfNama" maxlength="120" autocomplete="off" placeholder="Kosongkan jika pelanggan isi sendiri lewat link"><div class="muted">Pelanggan bisa mengisi nama, HP, dan email sendiri lewat link booking.</div></div>'+
+   '<div class="field full"><label for="pfNama">Nama pelanggan</label><div class="pl-pilih"><input id="pfNama" maxlength="120" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pfSaran" placeholder="Kosongkan jika pelanggan isi sendiri lewat link"><div id="pfSaran" class="pl-saran" role="listbox" aria-label="Pelanggan lama" hidden></div></div><div class="muted">Ketik nama pelanggan lama lalu pilih, datanya terisi otomatis. Pelanggan juga bisa mengisi nama, HP, dan email sendiri lewat link booking.</div></div>'+
    '<div class="field"><label for="pfTelp">Telepon / WhatsApp</label><input id="pfTelp" maxlength="40" inputmode="tel" autocomplete="off" placeholder="+62 812 ..."></div>'+
    '<div class="field"><label for="pfEmail">Email</label><input id="pfEmail" type="email" maxlength="120" autocomplete="off"></div>'+
    '<div class="field full"><label for="pfAlamat">Alamat / asal (opsional)</label><input id="pfAlamat" maxlength="200" autocomplete="off"></div>'+
@@ -2902,6 +2916,20 @@ GROUP.pos='pos';TITLE.pos='POS Diving';
   '</div><div class="actions"><button class="btn secondary" type="button" onclick="posResetPaket()">Kosongkan</button><button class="btn primary" type="submit">Simpan Paket</button></div></form></div>'+
  '<div class="panel">'+
    '<div class="tablewrap"><table class="pos-tbl"><thead><tr><th>Kode</th><th>Nama paket</th><th>Kategori</th><th class="num">Harga</th><th>Akun</th><th>Status</th><th class="pos-edit">Aksi</th></tr></thead><tbody id="ppBody"></tbody></table></div></div>'+
+'</div>'+
+
+/* ----- Pelanggan ----- */
+'<div class="pos-sub" id="posT-pelanggan" style="display:none">'+
+ '<div id="plDaftar">'+
+  '<div class="panel"><div class="grid">'+
+   '<div class="field"><label for="plQ">Cari (nama / telepon / email)</label><input id="plQ" autocomplete="off" onkeydown="if(event.key===\'Enter\'){event.preventDefault();posMuatPelanggan();}"></div>'+
+   '<div class="field"><label for="plUrut">Urutkan</label><select id="plUrut" onchange="posMuatPelanggan()"><option value="">Kegiatan terbaru</option><option value="sering">Paling sering datang</option><option value="belanja">Belanja terbesar</option><option value="nama">Nama A-Z</option></select></div>'+
+  '</div><div class="actions"><button class="btn primary" type="button" onclick="posMuatPelanggan()">Tampilkan</button></div></div>'+
+  '<div class="cards" id="plCards"></div>'+
+  '<div class="panel"><div class="tablewrap"><table class="pos-tbl"><thead><tr><th>Pelanggan</th><th>Kontak</th><th>Asal</th><th class="num">Kunjungan</th><th class="num">Total belanja</th><th>Kegiatan terakhir</th><th>Aksi</th></tr></thead><tbody id="plBody"></tbody></table></div>'+
+  '<p class="muted" id="plInfo"></p><p class="muted">Dikumpulkan otomatis dari invoice. Nama yang sama dianggap satu pelanggan. Satu invoice dihitung satu kunjungan; invoice yang dibatalkan tidak dihitung.</p></div>'+
+ '</div>'+
+ '<div id="plDetail" style="display:none"></div>'+
 '</div>'+
 
 /* ----- Pengaturan ----- */
@@ -3032,6 +3060,7 @@ function galatMuat(m){
   ['baru','daftar','paket','atur'].forEach(x=>{$('posT-'+x).style.display='none';});
   const w=$('posWarn');w.style.display='block';w.style.background='#fee2e2';w.style.borderColor='#fca5a5';w.style.color='#7f1d1d';
   w.innerHTML='Data POS tidak dapat dimuat: <b>'+esc(m||'galat tidak diketahui')+'</b><br>Pastikan Code.gs terbaru (yang berisi blok POS Diving) sudah ditempel dan di-Deploy sebagai <b>versi baru</b> (Deploy &gt; Manage deployments &gt; Edit &gt; New version), lalu muat ulang halaman. <a href="#" id="posRetry" style="color:#7f1d1d;text-decoration:underline">Coba lagi</a>';
+  $('posT-pelanggan').style.display='none';
   $('posRetry').onclick=ev=>{ev.preventDefault();window.posNav();};
 }
 function peringatan(){
@@ -3049,6 +3078,7 @@ window.posTab=function(t){
   const peran=P.data.peran;
   if(peran==='Admin'&&(t==='paket'||t==='atur'))t='baru';
   P.tab=t;
+  $('posT-pelanggan').style.display=t==='pelanggan'?'':'none';
   document.querySelectorAll('#posTabs button').forEach(b=>{
     const h=(peran==='Admin'&&(b.dataset.t==='paket'||b.dataset.t==='atur'));
     b.style.display=h?'none':'';b.classList.toggle('on',b.dataset.t===t);
@@ -3057,6 +3087,7 @@ window.posTab=function(t){
   if(t==='baru')posItemsInit();
   if(t==='daftar')posMuatDaftar();
   if(t==='paket')renderPaket();
+  if(t==='pelanggan'){PL.det=null;window.posMuatPelanggan();}
   if(t==='atur'){isiAtur();tgMuat();}
 };
 
@@ -3154,6 +3185,7 @@ window.posReset=function(){
   $('pfSave').textContent='Simpan Invoice';
   $('pfTgl').value=P.data.hariIni;$('pfBayarTgl').value=P.data.hariIni;
   $('pfBahasa').value=P.data.pengaturan.Bahasa;
+  PL.isi={};tutupSaran();
   isiOpsi();window.posAddItem();
 };
 window.posSubmit=function(ev){
@@ -3203,6 +3235,116 @@ window.posMuatDaftar=function(){
   });
 };
 window.posBuka=function(no){bukaInvoice(no);};
+
+/* ============ Pelanggan (SQL 040): dihitung dari invoice, dikenali dari nama ============ */
+const PL={rows:[],det:null,isi:{},saran:[],pilih:-1,urut:0,jeda:null,stop:false};
+function plGalat(kolom){return e=>{
+  const m=String((e&&e.message)||e||'');
+  $('plBody').innerHTML='<tr><td class="empty" colspan="'+kolom+'">'+(/Could not find the function|PGRST202/i.test(m)?'Menu ini belum aktif di database. Jalankan SQL 040 di Supabase dulu.':esc(m))+'</td></tr>';
+};}
+function plAkhir(tgl){return tgl?tglId(tgl)+(tgl>P.data.hariIni?'<div class="muted">akan datang</div>':''):'-';}
+function plKontak(x){return (x.telepon?esc(x.telepon):'')+(x.nomor>1?'<div class="muted">'+x.nomor+' nomor berbeda, cek riwayat</div>':'')+(x.email?'<div class="muted">'+esc(x.email)+'</div>':'')||'-';}
+window.posMuatPelanggan=function(){
+  $('plDaftar').style.display=PL.det?'none':'';$('plDetail').style.display=PL.det?'':'none';
+  rpc('posPelangganDaftar',[{q:$('plQ').value,urut:$('plUrut').value}],r=>{
+    PL.rows=r.rows;
+    $('plCards').innerHTML=
+     '<div class="card"><div class="label">Jumlah pelanggan</div><div class="value">'+nfmt(r.total)+'</div></div>'+
+     '<div class="card"><div class="label">Datang 2 kali atau lebih</div><div class="value">'+nfmt(r.berulang)+'</div></div>'+
+     '<div class="card"><div class="label">Total belanja</div><div class="value">'+rp(r.belanja)+'</div></div>';
+    $('plBody').innerHTML=r.rows.length?r.rows.map((x,i)=>
+      '<tr><td data-label="Pelanggan"><button class="pl-nama" type="button" onclick="posPelangganBuka('+i+')">'+esc(x.nama)+'</button></td>'+
+      '<td data-label="Kontak"><span>'+plKontak(x)+'</span></td><td data-label="Asal">'+esc(x.alamat||'-')+'</td>'+
+      '<td class="num" data-label="Kunjungan">'+nfmt(x.kunjungan)+'</td><td class="num" data-label="Total belanja">'+rp(x.belanja)+'</td>'+
+      '<td data-label="Kegiatan terakhir"><span>'+plAkhir(x.terakhir)+'</span></td>'+
+      '<td class="act"><button class="btn sm primary" type="button" onclick="posPelangganBuka('+i+')">Riwayat</button></td></tr>').join('')
+      :'<tr><td class="empty" colspan="7">'+($('plQ').value.trim()?'Tidak ada pelanggan yang cocok.':'Belum ada pelanggan. Daftar ini terisi dari invoice yang punya nama pelanggan.')+'</td></tr>';
+    $('plInfo').textContent=r.total>r.rows.length?('Menampilkan '+r.rows.length+' dari '+r.total+' pelanggan. Persempit dengan pencarian.'):'';
+  },plGalat(7));
+  if(PL.det)plRiwayat();
+};
+window.posPelangganBuka=function(i){
+  const x=PL.rows[i];if(!x)return;
+  PL.det=x;$('plDetail').innerHTML='';
+  $('plDaftar').style.display='none';$('plDetail').style.display='';
+  window.scrollTo(0,0);plRiwayat();
+};
+window.posPelangganTutup=function(){PL.det=null;$('plDetail').style.display='none';$('plDaftar').style.display='';window.scrollTo(0,0);};
+function plRiwayat(){
+  const x=PL.det;
+  rpc('posPelangganRiwayat',[x.nama],rows=>{
+    if(PL.det!==x)return;
+    const dp=P.data.pengaturan.Label_DP||'DP',aktif=rows.filter(y=>y.status!=='Batal'),jml=k=>aktif.reduce((n,y)=>n+Number(y[k]),0);
+    $('plDetail').innerHTML='<div class="actions" style="margin:0 0 12px;justify-content:flex-start"><button class="btn secondary" type="button" onclick="posPelangganTutup()">&larr; Semua pelanggan</button></div>'+
+     '<div class="panel"><h3>'+esc(x.nama)+'</h3><div>'+plKontak(x)+'</div>'+(x.alamat?'<div class="muted">'+esc(x.alamat)+'</div>':'')+
+      '<div class="actions">'+(waNomor(x.telepon)?'<button class="btn secondary" type="button" onclick="posPelangganWa()">WhatsApp</button>':'')+'<button class="btn primary" type="button" onclick="posPelangganInvoice()">Buat invoice</button></div></div>'+
+     '<div class="cards"><div class="card"><div class="label">Kunjungan</div><div class="value">'+nfmt(aktif.length)+'</div></div>'+
+      '<div class="card"><div class="label">Total belanja</div><div class="value">'+rp(jml('total'))+'</div></div>'+
+      '<div class="card"><div class="label">Sisa tagihan</div><div class="value">'+rp(jml('sisa'))+'</div></div></div>'+
+     '<div class="panel"><h3>Riwayat invoice</h3><div class="tablewrap"><table class="pos-tbl"><thead><tr><th>No. Invoice</th><th>Kegiatan</th><th>Paket</th>'+(x.nomor>1?'<th>Telepon</th>':'')+'<th class="num">Total</th><th class="num">Sisa</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="plRwBody">'+
+      (rows.length?rows.map(y=>'<tr class="'+(y.status==='Batal'?'void':'')+'"><td data-label="No. Invoice"><span><b>'+esc(y.no)+'</b><div class="muted">'+tglId(y.tanggal)+'</div></span></td>'+
+       '<td data-label="Kegiatan">'+(y.tglLayanan?tglId(y.tglLayanan):'-')+(y.pax?' ('+y.pax+' pax)':'')+'</td><td data-label="Paket"><span>'+(y.item.map(esc).join('<br>')||'-')+'</span></td>'+
+       (x.nomor>1?'<td data-label="Telepon">'+esc(y.telepon||'-')+'</td>':'')+
+       '<td class="num" data-label="Total">'+rp(y.total)+'</td><td class="num" data-label="Sisa">'+rp(y.sisa)+'</td><td data-label="Status">'+stBadge(y.statusBayar,dp)+'</td>'+
+       '<td class="act"><button class="btn sm primary" type="button" onclick="posBuka(\''+esc(y.no)+'\')">Lihat / Cetak</button></td></tr>').join('')
+       :'<tr><td class="empty" colspan="8">Tidak ada invoice lagi untuk nama ini.</td></tr>')+'</tbody></table></div></div>';
+  });
+}
+function waNomor(t){
+  let n=String(t||'').replace('(0)','').replace(/[^\d+]/g,'').replace(/^00/,'+');
+  if(n.charAt(0)==='0')n='62'+n.substring(1);
+  return n.replace(/\D/g,'');
+}
+window.posPelangganWa=function(){if(PL.det)window.open('https://wa.me/'+waNomor(PL.det.telepon),'_blank');};
+window.posPelangganInvoice=function(){
+  const x=PL.det;if(!x)return;
+  window.posReset();window.posTab('baru');isiPelanggan(x);window.scrollTo(0,0);
+};
+
+/* ----- Isian cepat: ketik nama lama di Invoice Baru ----- */
+/* Isian milik pelanggan yang dipilih sebelumnya diganti; yang diketik sendiri hanya diganti bila pelanggan punya datanya. */
+function isiPelanggan(x){
+  $('pfNama').value=x.nama;
+  [['pfTelp','telepon'],['pfEmail','email'],['pfAlamat','alamat']].forEach(([id,k])=>{
+    const e=$(id);
+    if(x[k]||e.value===PL.isi[id])e.value=x[k]||'';
+    PL.isi[id]=x[k]||null;
+  });
+  tutupSaran();
+}
+function tutupSaran(){
+  clearTimeout(PL.jeda);PL.urut++;PL.saran=[];PL.pilih=-1;
+  $('pfSaran').hidden=true;$('pfNama').setAttribute('aria-expanded','false');$('pfNama').removeAttribute('aria-activedescendant');
+}
+async function cariSaran(){
+  const q=$('pfNama').value.trim();
+  if(q.length<2||PL.stop){tutupSaran();return;}
+  const u=++PL.urut;
+  try{
+    const r=await SB.rpc('pos_pelanggan_cari',{p_q:q});
+    if(u!==PL.urut)return;
+    if(r.error){if(belumAdaFn(r.error))PL.stop=true;tutupSaran();return;}
+    if(!r.data||!r.data.length){tutupSaran();return;}
+    PL.saran=r.data;PL.pilih=-1;
+    $('pfSaran').innerHTML=PL.saran.map((x,i)=>'<button type="button" role="option" tabindex="-1" id="pfSaran'+i+'" data-i="'+i+'"><b>'+esc(x.nama)+'</b><div class="muted">'+
+      esc([x.telepon,x.email,x.alamat].filter(Boolean).join(' \u2022 ')||'Belum ada kontak')+(x.nomor>1?' (nomor terbaru dari '+x.nomor+')':'')+'</div></button>').join('');
+    $('pfSaran').hidden=false;$('pfNama').setAttribute('aria-expanded','true');
+  }catch(e){if(u===PL.urut)tutupSaran();}
+}
+$('pfNama').addEventListener('input',()=>{clearTimeout(PL.jeda);PL.jeda=setTimeout(cariSaran,250);});
+$('pfNama').addEventListener('blur',tutupSaran);
+$('pfNama').addEventListener('keydown',ev=>{
+  const n=PL.saran.length;if(!n)return;
+  if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){
+    ev.preventDefault();
+    PL.pilih=ev.key==='ArrowDown'?(PL.pilih+1)%n:(PL.pilih<=0?n:PL.pilih)-1;
+    [].slice.call($('pfSaran').children).forEach((b,i)=>{b.classList.toggle('on',i===PL.pilih);b.setAttribute('aria-selected',i===PL.pilih);});
+    $('pfNama').setAttribute('aria-activedescendant','pfSaran'+PL.pilih);
+  }else if(ev.key==='Enter'&&PL.pilih>=0){ev.preventDefault();isiPelanggan(PL.saran[PL.pilih]);}
+  else if(ev.key==='Escape')tutupSaran();
+});
+$('pfSaran').addEventListener('mousedown',ev=>ev.preventDefault()); /* jangan sampai kolom nama kehilangan fokus sebelum pilihan diklik */
+$('pfSaran').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)isiPelanggan(PL.saran[+b.dataset.i]);});
 
 /* ============ Paket ============ */
 function renderPaket(){
@@ -3362,7 +3504,7 @@ function bukaInvoice(no){
     cekBukti();
   });
 }
-window.posTutup=function(){$('posOv').classList.remove('on');if(P.tab==='daftar')window.posMuatDaftar();};
+window.posTutup=function(){$('posOv').classList.remove('on');if(P.tab==='daftar')window.posMuatDaftar();if(P.tab==='pelanggan')window.posMuatPelanggan();};
 
 /* ============ Pembayaran & refund ============ */
 window.posFormBayar=function(mode){
