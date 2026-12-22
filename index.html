@@ -551,7 +551,11 @@ window.addEventListener('unhandledrejection',function(e){t('Galat: '+((e.reason&
     editJurnal: async function (id, d) { return await fn('edit_jurnal', { p_nomor: String(id || ''), d: d || {} }); },
     hapusJurnal: async function (id) { return await fn('hapus_jurnal', { p_nomor: String(id || '') }); },
     /* ---------- POS Diving ---------- */
-    posGetData: async function () { return await fn('pos_data'); },
+    posGetData: async function () {
+      var h = await Promise.all([fn('pos_data'), fn('akses_saya').catch(function () { return {}; })]);
+      if (h[0]) h[0].supervisor = !!h[1] && h[1].label === 'Supervisor';
+      return h[0];
+    },
     posDaftarInvoice: async function (f) { return await fn('pos_daftar', { f: f || {} }); },
     posDetailInvoice: async function (no) {
       var d = await fn('pos_detail', { p_no: String(no || '') });
@@ -2965,7 +2969,8 @@ function konfirm(teks,fn,label,inputHtml){
   $('posCfNo').onclick=tutup;$('posCf').classList.add('on');
 }
 function bisaEdit(){return !!(P.data&&P.data.peran);}
-function bisaHapusInv(){return !!P.data&&(P.data.peran==='Operator'||P.data.peran==='Pemilik');}
+/* Operator & Pemilik: semua invoice. Supervisor: hanya yang belum punya pembayaran. Penegakannya di pos_hapus_invoice. */
+function bisaHapusInv(adaBayar){return !!P.data&&(P.data.peran==='Operator'||P.data.peran==='Pemilik'||(!!P.data.supervisor&&!adaBayar));}
 
 /* ============ Navigasi ============ */
 window.posNav=function(){
@@ -3163,7 +3168,7 @@ window.posMuatDaftar=function(){
     $('pdBody').innerHTML=r.rows.length?r.rows.map(x=>
       '<tr class="'+(x.status==='Batal'?'void':'')+'"><td data-label="No. Invoice"><b>'+esc(x.no)+'</b></td><td data-label="Tanggal">'+tglId(x.tanggal)+'</td><td data-label="Pelanggan">'+esc(x.pelanggan)+(x.pax?' ('+x.pax+' pax)':'')+(x.isi?'<div class="muted">Data peserta: '+x.isi+(x.pax?'/'+x.pax:'')+'</div>':'')+'</td>'+
       '<td data-label="Kegiatan">'+(x.tglLayanan?tglId(x.tglLayanan):'-')+'</td><td class="num" data-label="Total">'+rp(x.total)+'</td><td class="num" data-label="Diterima">'+rp(x.net)+'</td><td class="num" data-label="Sisa">'+rp(x.sisa)+'</td>'+
-      '<td data-label="Status">'+stBadge(x.statusBayar,dp)+'</td><td class="act"><div class="actbtns"><button class="btn sm primary" type="button" onclick="posBuka(\''+esc(x.no)+'\')">Lihat / Cetak</button>'+(bisaHapusInv()?'<button class="btn sm danger" type="button" onclick="posHapusDaftar(\''+esc(x.no)+'\')">Hapus</button>':'')+'</div></td></tr>').join('')
+      '<td data-label="Status">'+stBadge(x.statusBayar,dp)+'</td><td class="act"><div class="actbtns"><button class="btn sm primary" type="button" onclick="posBuka(\''+esc(x.no)+'\')">Lihat / Cetak</button>'+(bisaHapusInv(Number(x.net)>0)?'<button class="btn sm danger" type="button" onclick="posHapusDaftar(\''+esc(x.no)+'\')">Hapus</button>':'')+'</div></td></tr>').join('')
       :'<tr><td class="empty" colspan="9">Belum ada invoice.</td></tr>';
     $('pdInfo').textContent=r.total>r.rows.length?('Menampilkan '+r.rows.length+' dari '+r.total+' invoice terbaru. Persempit dengan pencarian atau tanggal.'):'';
   });
@@ -3299,7 +3304,7 @@ function renderInvoice(d){
 function bukaInvoice(no){
   rpc('posDetailInvoice',[no],d=>{
     P.det=d;
-    const hb=$('pvBtnHapus');if(hb)hb.style.display=bisaHapusInv()?'':'none';
+    const hb=$('pvBtnHapus');if(hb)hb.style.display=bisaHapusInv((d.bayar||[]).length>0)?'':'none';
     const paper=$('posInvPaper');
     paper.innerHTML=renderInvoice(d);
     paper.classList.toggle('narrow',window.innerWidth<640);
@@ -3355,6 +3360,7 @@ window.posBatalBayar=function(id){
 };
 function hapusInvoice(d,selesai){
   const n=(d.bayar||[]).length;
+  if(!bisaHapusInv(n>0)){notice('Invoice '+d.no+' sudah punya catatan pembayaran, jadi hanya Operator atau Pemilik yang bisa menghapusnya. Gunakan Batalkan di halaman invoice.',true);return;}
   konfirm('Hapus invoice '+d.no+(d.pelanggan?' ('+d.pelanggan+')':'')+'? Invoice akan dihapus permanen dan tidak bisa dikembalikan.'+(n?' Semua pembayarannya ('+n+') beserta jurnalnya juga ikut terhapus dari pembukuan. Bila pelanggan hanya batal, pilih Tidak lalu gunakan Batalkan di halaman invoice.':''),
     ()=>{rpc('posHapusInvoice',[d.no],r=>{notice(r.message);selesai();});},'Ya, hapus invoice');
 }
