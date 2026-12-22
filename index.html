@@ -2643,7 +2643,7 @@ body.r-admin .dh-comp{display:none}
 <script>
 // TAMBAHAN BARU: penanda build tampilan, untuk memastikan HP & PC memuat file yang sama
 (function(){var v=document.getElementById('version');if(!v||!v.parentNode||document.getElementById('buildTag'))return;
-var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 22/12-b';v.parentNode.insertAdjacentElement('afterend',t);})();
+var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 22/12-c';v.parentNode.insertAdjacentElement('afterend',t);})();
 </script>
 
 <style id="headerHP">
@@ -2695,6 +2695,20 @@ var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.t
 #ppBody td:nth-child(2) b{color:#b45309}
 .pos-st{display:inline-block;border-radius:20px;padding:3px 10px;font-size:12px;font-weight:700;background:#e3edf1;color:#27465b;white-space:nowrap}
 .pos-st.dp{background:#fef3c7;color:#92400e}.pos-st.lunas{background:#dcfce7;color:#166534}.pos-st.batal{background:#fee2e2;color:#991b1b}.pos-st.lebih{background:#ede9fe;color:#5b21b6}
+.pos-st.bukti{background:#dc2626;color:#fff;margin-left:6px}
+/* ----- bukti DP baru: angka merah di menu, pesan di layar ----- */
+.bd-n{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:#dc2626;color:#fff;font-size:12px;line-height:20px;font-weight:700;text-align:center;margin-left:8px}
+.bn{position:relative}
+.bn .bd-n{position:absolute;top:3px;left:50%;margin-left:5px;min-width:18px;padding:0 5px;font-size:11px;line-height:18px}
+.bd-n[hidden],.pos-st.bukti[hidden]{display:none!important}
+#bdPesan{position:fixed;right:18px;bottom:18px;z-index:140;width:min(370px,calc(100% - 24px));background:#fff;border-left:6px solid #dc2626;border-radius:12px;padding:14px 16px;box-shadow:0 10px 30px rgba(11,46,69,.3);display:none}
+#bdPesan.on{display:block}
+#bdPesan b{display:block;margin-bottom:3px}
+#bdPesan .actions{margin-top:10px;display:flex;flex-direction:row;gap:8px}
+#bdPesan .actions .btn{width:auto;flex:1}
+@media(max-width:760px){#bdPesan{right:12px;bottom:calc(78px + env(safe-area-inset-bottom,0px))}}
+@media print{#bdPesan{display:none!important}}
+.tg-langkah{margin:0 0 12px;padding-left:20px;font-size:14px;line-height:1.6}
 .pos-tbl td.num,.pos-tbl th.num{text-align:right;white-space:nowrap}
 .pos-payrow{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line);font-size:13px}
 .pos-payrow.void{opacity:.5;text-decoration:line-through}
@@ -2802,10 +2816,10 @@ GROUP.pos='pos';TITLE.pos='POS Diving';
 /* ============ Sisipkan menu & halaman ============ */
 (function inject(){
   const grp=[].slice.call(document.querySelectorAll('.sidebar .navgroup')).find(g=>g.textContent.trim()==='Laporan');
-  const html='<div class="navgroup" id="posNavGrp">Penjualan</div><button class="navbtn" data-page="pos" onclick="posNav()">POS Diving</button>';
+  const html='<div class="navgroup" id="posNavGrp">Penjualan</div><button class="navbtn" data-page="pos" onclick="posNav()">POS Diving<span class="bd-n" hidden></span></button>';
   if(grp)grp.insertAdjacentHTML('beforebegin',html);else{const sb=document.querySelector('.sidebar');if(sb)sb.insertAdjacentHTML('beforeend',html);}
   const bn=document.querySelector('.bn[data-group="lainnya"]');
-  if(bn)bn.insertAdjacentHTML('beforebegin','<button class="bn" data-group="pos" onclick="posNav()"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-2.2-1.6L13.6 21l-1.6-1.6L10.4 21l-2.2-1.6L6 21Z"/><path d="M9.5 8h5M9.5 11.5h5M9.5 15H12"/></svg></span><span>POS</span></button>');
+  if(bn)bn.insertAdjacentHTML('beforebegin','<button class="bn" data-group="pos" onclick="posNav()"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-2.2-1.6L13.6 21l-1.6-1.6L10.4 21l-2.2-1.6L6 21Z"/><path d="M9.5 8h5M9.5 11.5h5M9.5 15H12"/></svg></span><span>POS</span><span class="bd-n" hidden></span></button>');
 
   if(!POS_ADMIN_BOLEH){const st=document.createElement('style');st.textContent='body.r-admin #posNavGrp,body.r-admin .navbtn[data-page="pos"],body.r-admin .bn[data-group="pos"]{display:none!important}';document.head.appendChild(st);}
   const sec=document.createElement('section');
@@ -2814,7 +2828,7 @@ GROUP.pos='pos';TITLE.pos='POS Diving';
 '<h1 class="heading">POS Diving</h1><p class="subtitle">Paket jasa layanan diving: DP, pelunasan, dan invoice pelanggan. Tanpa pajak dan service charge.</p>'+
 '<div class="pos-tabs" id="posTabs">'+
   '<button type="button" class="pos-edit" data-t="baru" onclick="posTab(\'baru\')">Invoice Baru</button>'+
-  '<button type="button" data-t="daftar" onclick="posTab(\'daftar\')">Daftar Invoice</button>'+
+  '<button type="button" data-t="daftar" onclick="posTab(\'daftar\')">Daftar Invoice<span class="bd-n" hidden></span></button>'+
   '<button type="button" data-t="paket" onclick="posTab(\'paket\')">Paket Layanan</button>'+
   '<button type="button" data-t="atur" onclick="posTab(\'atur\')">Pengaturan</button>'+
 '</div>'+
@@ -2891,7 +2905,7 @@ GROUP.pos='pos';TITLE.pos='POS Diving';
 '</div>'+
 
 /* ----- Pengaturan ----- */
-'<div class="pos-sub" id="posT-atur" style="display:none"><div class="panel"><form id="paForm" onsubmit="posSaveAtur(event)">'+
+'<div class="pos-sub" id="posT-atur" style="display:none"><div class="panel" id="tgPanel"></div><div class="panel"><form id="paForm" onsubmit="posSaveAtur(event)">'+
  '<h3>Akun pembukuan</h3>'+
  '<div class="grid">'+
   '<div class="field"><label for="paPend">Akun pendapatan bawaan</label><select id="paPend"></select><div class="muted">Dipakai bila paket tidak punya akun pendapatan sendiri.</div></div>'+
@@ -3043,7 +3057,7 @@ window.posTab=function(t){
   if(t==='baru')posItemsInit();
   if(t==='daftar')posMuatDaftar();
   if(t==='paket')renderPaket();
-  if(t==='atur')isiAtur();
+  if(t==='atur'){isiAtur();tgMuat();}
 };
 
 /* ============ Opsi form (OPR, akun, metode) ============ */
@@ -3182,9 +3196,10 @@ window.posMuatDaftar=function(){
     $('pdBody').innerHTML=r.rows.length?r.rows.map(x=>
       '<tr class="'+(x.status==='Batal'?'void':'')+'"><td data-label="No. Invoice"><b>'+esc(x.no)+'</b></td><td data-label="Tanggal">'+tglId(x.tanggal)+'</td><td data-label="Pelanggan">'+esc(x.pelanggan)+(x.pax?' ('+x.pax+' pax)':'')+(x.isi?'<div class="muted">Data peserta: '+x.isi+(x.pax?'/'+x.pax:'')+'</div>':'')+'</td>'+
       '<td data-label="Kegiatan">'+(x.tglLayanan?tglId(x.tglLayanan):'-')+'</td><td class="num" data-label="Total">'+rp(x.total)+'</td><td class="num" data-label="Diterima">'+rp(x.net)+'</td><td class="num" data-label="Sisa">'+rp(x.sisa)+'</td>'+
-      '<td data-label="Status">'+stBadge(x.statusBayar,dp)+'</td><td class="act"><div class="actbtns"><button class="btn sm primary" type="button" onclick="posBuka(\''+esc(x.no)+'\')">Lihat / Cetak</button>'+(bisaHapusInv(Number(x.net)>0)?'<button class="btn sm danger" type="button" onclick="posHapusDaftar(\''+esc(x.no)+'\')">Hapus</button>':'')+'</div></td></tr>').join('')
+      '<td data-label="Status"><span>'+stBadge(x.statusBayar,dp)+'<span class="pos-st bukti" data-bukti="'+esc(x.no)+'" hidden>Bukti '+esc(dp)+' masuk</span></span></td><td class="act"><div class="actbtns"><button class="btn sm primary" type="button" onclick="posBuka(\''+esc(x.no)+'\')">Lihat / Cetak</button>'+(bisaHapusInv(Number(x.net)>0)?'<button class="btn sm danger" type="button" onclick="posHapusDaftar(\''+esc(x.no)+'\')">Hapus</button>':'')+'</div></td></tr>').join('')
       :'<tr><td class="empty" colspan="9">Belum ada invoice.</td></tr>';
     $('pdInfo').textContent=r.total>r.rows.length?('Menampilkan '+r.rows.length+' dari '+r.total+' invoice terbaru. Persempit dengan pencarian atau tanggal.'):'';
+    tandaiBukti();cekBukti();
   });
 };
 window.posBuka=function(no){bukaInvoice(no);};
@@ -3344,6 +3359,7 @@ function bukaInvoice(no){
       (can?' <button class="btn sm danger pos-edit" type="button" onclick="posBatalBayar(\''+esc(p.id)+'\')">Batalkan</button>':'')+'</span></div>').join(''):'<p class="muted" style="margin:0">Belum ada pembayaran.</p>')+
       panelBooking(d,can)+panelPeserta(d,can)+
       (d.status==='Batal'?'<p class="muted" style="margin:10px 0 0">Invoice dibatalkan'+(d.alasanBatal?': '+esc(d.alasanBatal):'')+'. Pembayaran yang sudah masuk tetap menjadi pendapatan kecuali di-refund.</p>':'');
+    cekBukti();
   });
 }
 window.posTutup=function(){$('posOv').classList.remove('on');if(P.tab==='daftar')window.posMuatDaftar();};
@@ -3539,6 +3555,108 @@ window.posWa=function(){
               :('Halo '+d.pelanggan+',\nberikut invoice '+d.no+(nm?' dari '+nm:'')+'.\nTotal: '+rp(d.total)+'\nSudah dibayar: '+rp(d.net)+'\nSisa tagihan: '+rp(d.sisa)+(d.jatuhTempo?'\nPelunasan paling lambat: '+fdt(d.jatuhTempo,'ID'):'')+'\nTerima kasih.');
   window.open('https://wa.me/'+tel+'?text='+encodeURIComponent(msg),'_blank');
 };
+
+/* ============ Bukti DP baru dari pelanggan (SQL 037) ============
+   Dicek diam-diam tiap 30 detik selama aplikasi terbuka di layar. Tandanya hilang setelah pembayaran dicatat. */
+const BK={rows:[],stop:false,urut:0};
+const KB='npdc_bukti_lihat';
+function belumAdaFn(e){return !!e&&(e.code==='PGRST202'||/Could not find the function/i.test(e.message||''));}
+function tandaiBukti(){
+  const n=BK.rows.length,ada={};BK.rows.forEach(x=>{ada[x.no]=1;});
+  document.querySelectorAll('.bd-n').forEach(e=>{e.hidden=!n;e.textContent=n||'';e.title=n?n+' bukti DP belum dicatat':'';});
+  document.querySelectorAll('[data-bukti]').forEach(e=>{e.hidden=!ada[e.dataset.bukti];});
+}
+function tutupPesan(){$('bdPesan').classList.remove('on');}
+function pesanBukti(){
+  let lama=[];try{lama=JSON.parse(localStorage.getItem(KB))||[];}catch(e){}
+  const baru=BK.rows.filter(x=>lama.indexOf(x.id)<0);
+  try{localStorage.setItem(KB,JSON.stringify(BK.rows.map(x=>x.id)));}catch(e){}
+  if(!BK.rows.length){tutupPesan();return;}
+  if(!baru.length)return;
+  const x=baru[0],satu=baru.length===1;
+  $('bdPesan').innerHTML='<b>'+(satu?'Bukti DP baru masuk':baru.length+' bukti DP baru masuk')+'</b><div>'+
+    (satu?esc(x.no)+(x.pelanggan?' \u2022 '+esc(x.pelanggan):'')+(Number(x.dp)>0?'<br>DP diminta '+rp(x.dp):''):baru.slice(0,3).map(y=>esc(y.no)+(y.pelanggan?' \u2022 '+esc(y.pelanggan):'')).join('<br>')+(baru.length>3?'<br>dan '+(baru.length-3)+' lainnya':''))+
+    '</div><div class="actions"><button class="btn sm primary" type="button" id="bdBuka">'+(satu?'Buka invoice':'Lihat daftar')+'</button><button class="btn sm secondary" type="button" id="bdTutup">Tutup</button></div>';
+  $('bdTutup').onclick=tutupPesan;
+  $('bdBuka').onclick=()=>{
+    tutupPesan();
+    if(!satu)$('posOv').classList.remove('on');
+    P.tab='daftar';window.posNav();
+    if(satu)muat(()=>bukaInvoice(x.no));
+  };
+  $('bdPesan').classList.add('on');
+}
+async function cekBukti(){
+  if(!window.SESI_TOKEN){BK.rows=[];tandaiBukti();tutupPesan();return;}
+  if(BK.stop||document.visibilityState!=='visible')return;
+  const u=++BK.urut;
+  try{
+    const r=await SB.rpc('pos_bukti_baru');
+    if(u!==BK.urut||!window.SESI_TOKEN)return;
+    if(r.error){if(belumAdaFn(r.error))BK.stop=true;return;}
+    BK.rows=r.data||[];tandaiBukti();pesanBukti();
+    SB.rpc('tg_periksa').then(()=>{},()=>{});
+  }catch(e){}
+}
+(function(){
+  const b=document.createElement('div');b.id='bdPesan';b.setAttribute('role','status');document.body.appendChild(b);
+  setInterval(cekBukti,30000);
+  document.addEventListener('visibilitychange',cekBukti);
+  let t=null;const rl=$('roleLabel');
+  if(rl)new MutationObserver(()=>{clearTimeout(t);t=setTimeout(cekBukti,1500);}).observe(rl,{childList:true});
+})();
+
+/* ============ Sambungan Telegram (Pengaturan, khusus Operator & Pemilik) ============ */
+let tgPutaran=0;
+function tgPesan(t,err){const e=$('tgInfo');if(e){e.textContent=t;e.style.color=err?'#991b1b':'';}}
+async function tgRpc(nama,arg){
+  const r=await SB.rpc(nama,arg);
+  if(r.error)throw new Error(belumAdaFn(r.error)?'Fitur ini belum aktif di database. Jalankan SQL 037 di Supabase dulu.':r.error.message||'Gagal terhubung.');
+  return r.data;
+}
+const TG_CARI={token_salah:'Token ditolak Telegram. Salin ulang token dari BotFather, lalu coba lagi.',
+  belum_ada_grup:'Token benar, tetapi bot belum terlihat di grup mana pun. Masukkan bot ke grup, lalu tekan Sambungkan lagi. Kalau sudah di dalam grup, keluarkan lalu masukkan lagi.',
+  gagal:'Telegram tidak menjawab. Tunggu sebentar lalu coba lagi.'};
+function tgGambar(d){
+  const a=d.akhir,ok=d.tersambung;
+  $('tgPanel').innerHTML='<h3>Notifikasi Telegram</h3>'+
+    (ok?'<p style="margin:0 0 8px"><span class="pos-st lunas">Tersambung</span> Grup: <b>'+esc(d.grup||'-')+'</b></p>'+
+        (a?'<p class="muted" style="margin:0 0 10px">Pesan terakhir '+tglId(a.waktu)+' '+esc(a.waktu.slice(11))+': '+(a.status==='terkirim'?'terkirim':a.status==='gagal'?'gagal ('+esc(a.galat)+')':'sedang dikirim')+'</p>':'')
+      :'<ol class="tg-langkah"><li>Di Telegram, cari <b>@BotFather</b>, kirim <b>/newbot</b>, lalu ikuti pertanyaannya.</li><li>Buat grup Telegram, lalu masukkan bot itu sebagai anggota.</li><li>Tempel token dari BotFather di bawah, lalu tekan Sambungkan.</li></ol>'+
+        '<div class="field"><label for="tgToken">Token bot</label><input id="tgToken" autocomplete="off" spellcheck="false" maxlength="200" placeholder="'+(d.token?'Sudah tersimpan. Kosongkan kalau tidak diganti':'123456789:AAH...')+'"></div>')+
+    '<p class="muted" id="tgInfo" role="status" style="margin:8px 0 0"></p><div class="actions">'+
+    (ok?'<button class="btn secondary" type="button" id="tgUji">Kirim pesan uji</button><button class="btn secondary" type="button" id="tgSambung">Cari grup lagi</button><button class="btn danger" type="button" id="tgPutus">Putuskan</button>'
+      :'<button class="btn primary" type="button" id="tgSambung">Sambungkan</button>')+'</div>';
+  $('tgSambung').onclick=()=>{const i=$('tgToken');tgJalan(()=>tgRpc('tg_hubungkan',{p_token:i?i.value:''}),'Menghubungi Telegram...',x=>x.cari!=='tunggu');};
+  if(ok){
+    $('tgUji').onclick=()=>tgJalan(()=>tgRpc('tg_uji'),'Mengirim pesan uji...',x=>!x.akhir||x.akhir.status!=='tunggu');
+    $('tgPutus').onclick=()=>konfirm('Putuskan Telegram? Pesan bukti DP tidak dikirim lagi ke grup sampai disambungkan ulang.',()=>tgJalan(()=>tgRpc('tg_putus'),'Memutuskan...',()=>true),'Ya, putuskan');
+  }
+}
+async function tgJalan(aksi,teks,selesai){
+  const u=++tgPutaran;
+  $('tgPanel').querySelectorAll('button').forEach(b=>{b.disabled=true;});tgPesan(teks);
+  try{
+    await aksi();
+    let d=null;
+    for(let i=0;i<25;i++){
+      await new Promise(r=>setTimeout(r,i?2000:1200));
+      d=await tgRpc('tg_status');if(u!==tgPutaran)return;
+      if(selesai(d))break;
+    }
+    tgGambar(d);
+    if(TG_CARI[d.cari]&&!/uji|putus/i.test(teks))tgPesan(TG_CARI[d.cari],true);
+  }catch(e){
+    if(u!==tgPutaran)return;
+    $('tgPanel').querySelectorAll('button').forEach(b=>{b.disabled=false;});tgPesan(e.message,true);
+  }
+}
+async function tgMuat(){
+  const u=++tgPutaran;
+  if(!$('tgPanel').innerHTML)$('tgPanel').innerHTML='<h3>Notifikasi Telegram</h3><p class="muted" style="margin:0">Memuat...</p>';
+  try{const d=await tgRpc('tg_status');if(u===tgPutaran)tgGambar(d);}
+  catch(e){if(u===tgPutaran)$('tgPanel').innerHTML='<h3>Notifikasi Telegram</h3><p class="muted" style="margin:0">'+esc(e.message)+'</p>';}
+}
 
 })();
 
