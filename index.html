@@ -2684,7 +2684,7 @@ body.r-admin .dh-comp{display:none}
 <script>
 // TAMBAHAN BARU: penanda build tampilan, untuk memastikan HP & PC memuat file yang sama
 (function(){var v=document.getElementById('version');if(!v||!v.parentNode||document.getElementById('buildTag'))return;
-var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 22/12-f';v.parentNode.insertAdjacentElement('afterend',t);})();
+var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 22/12-g';v.parentNode.insertAdjacentElement('afterend',t);})();
 </script>
 
 <style id="headerHP">
@@ -4685,6 +4685,8 @@ async function tgMuat(){
 .kt-u .dk b{color:var(--muted);font-weight:600}
 .kt-u .actions{margin-top:10px;flex-direction:row}
 .kt-u .actions .btn{flex:0 1 auto}
+.kt-u .btn.setuju{background:var(--green);border-color:var(--green);color:#fff;font-weight:700}
+.kt-u .btn.setuju:hover{background:#166534}
 .kt-u .actions input{flex:1 1 180px;min-width:0}
 </style>
 <script id="kalimatBaca">
@@ -5044,7 +5046,7 @@ function muatUsulan(){
 }
 function kartu(x,verif){
   const st=x.status==='Menunggu'?'':(x.status==='Disetujui'?`<span class="pill">Terverifikasi</span> ${esc(x.jurnal)} · oleh ${esc(x.pemutus)}`:`<span class="pill off">Ditolak</span> oleh ${esc(x.pemutus)}${x.alasan?': '+esc(x.alasan):''}`);
-  const aksi=x.status!=='Menunggu'?'':(verif?`<button type="button" class="btn primary sm" data-setuju="${x.id}">Verifikasi</button><button type="button" class="btn secondary sm" data-tolak="${x.id}">Tolak</button>`:'')
+  const aksi=x.status!=='Menunggu'?'':(verif?`<button type="button" class="btn setuju sm" data-setuju="${x.id}">✓ Verifikasi</button><button type="button" class="btn secondary sm" data-tolak="${x.id}">Tolak</button>`:'')
     +(x.saya?`<button type="button" class="btn secondary sm" data-tarik="${x.id}">Tarik kembali</button>`:'');
   return `<div class="kt-u" data-id="${x.id}"><div class="atas"><span>${esc(x.ket)}</span><span>${rp(x.nominal)}</span></div>
     <div class="dk"><b>Debit</b><span>${esc(namaAkun(x.debit))}</span><b>Kredit</b><span>${esc(namaAkun(x.kredit))}</span></div>
