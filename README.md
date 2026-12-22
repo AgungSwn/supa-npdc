@@ -9,6 +9,7 @@ Aplikasi akuntansi Nusa Penida Dive Center. Data jurnal, laporan, dan pengguna t
 | `index.html` | Aplikasi (akuntansi + POS Diving) |
 | `tamu.html` | Form persetujuan & data peserta untuk tamu (link/QR `?f=`) |
 | `booking.html` | Form booking + unggah bukti DP untuk tamu (link `?b=`) |
+| `book.html` | Form permintaan booking umum untuk tombol "Book Now" di web (tanpa token, masuk ke POS > Permintaan Web) |
 | `icon.svg`, `icon-192.png`, `icon-512.png` | Ikon aplikasi |
 | `apple-touch-icon.png` | Ikon saat dipasang di layar iPhone |
 | `favicon.png` | Ikon di tab browser |

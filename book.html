@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book Now - Nusa Penida Dive Center</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<meta name="description" content="Send a booking request for diving, courses, snorkeling and fast boat tickets in Nusa Penida.">
+<meta property="og:title" content="Book Now - Nusa Penida Dive Center">
+<meta property="og:description" content="Send your booking request and we will check availability / Kirim permintaan booking, kami cek jadwalnya.">
+<meta property="og:image" content="https://npdc.aystalampa.my.id/icon-512.png">
+<style>
+:root{--deep:#0b2e45;--lagoon:#0e7490;--foam:#eef5f7;--line:#dde6ec;--text:#1b2a38;--muted:#66788a;--red:#b91c1c;--green:#15803d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;background:var(--foam);color:var(--text);font-size:15px;line-height:1.5}
+header{background:var(--deep);color:#fff;padding:18px 16px 22px}
+header .in{max-width:640px;margin:0 auto;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+header .nm{font-size:12px;letter-spacing:1px;text-transform:uppercase;opacity:.8}
+header .hl{display:flex;gap:12px;align-items:center;min-width:0}
+.lg{width:52px;height:52px;flex-shrink:0;filter:drop-shadow(0 3px 8px rgba(0,0,0,.35))}
+header h1{margin:2px 0 0;font-size:20px;line-height:1.25}
+.lang{display:flex;gap:4px;flex-shrink:0}
+.lang button{border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;border-radius:16px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer}
+.lang button.on{background:#fff;color:var(--deep)}
+main{max-width:640px;margin:-10px auto 40px;padding:0 12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:16px}
+.hint{font-size:12.5px;color:var(--muted);margin:8px 0}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+label{font-size:13px;font-weight:600;color:#3b4d60}
+input,select,textarea{font-size:16px;padding:11px 12px;border:1px solid #c8d4de;border-radius:9px;width:100%;min-height:46px;background:#fff;color:var(--text);font-family:inherit}
+textarea{min-height:80px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--lagoon);border-color:var(--lagoon)}
+.bad{border-color:var(--red)!important;background:#fef2f2!important}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{width:100%;border:0;border-radius:10px;background:var(--lagoon);color:#fff;font-size:16px;font-weight:700;padding:13px;min-height:48px;cursor:pointer}
+.btn:disabled{opacity:.6}
+.err{color:var(--red);font-size:13px;font-weight:600;margin:8px 0 0;min-height:18px}
+.ok{text-align:center;padding:10px 4px}.ok .t{font-size:46px;line-height:1;color:var(--green)}.ok h2{margin:8px 0 4px}
+.msg{padding:40px 16px;text-align:center;color:var(--muted)}
+.btn2{display:flex;align-items:center;justify-content:center;border:1px solid var(--lagoon);border-radius:9px;color:var(--lagoon);background:#fff;font-size:15px;font-weight:700;min-height:46px;text-decoration:none}
+.hide{display:none!important}
+@media(max-width:420px){.row2{grid-template-columns:1fr}}
+header h1{font-size:22px}
+.intro{margin:0 0 14px;font-size:14px;color:#3b4d60}
+.pk{display:flex;gap:8px;margin-bottom:8px}.pk select{flex:1;min-width:0}
+.pk button{flex:0 0 46px;border:1px solid #c8d4de;border-radius:9px;background:#fff;color:var(--red);font-size:22px;cursor:pointer}
+.tambah{border:0;background:none;color:var(--lagoon);font-size:14px;font-weight:700;padding:8px 0;min-height:40px;cursor:pointer;text-align:left;align-self:flex-start}
+.sub{font-size:12.5px;color:var(--muted)}.ket{margin:-3px 0 10px}
+.jebak{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.wa{margin-top:14px}
+#cDone{padding:20px 16px;outline:0}
+button:focus-visible,a:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+</style></head><body>
+<header><div class="in"><div class="hl"><img class="lg" src="icon.svg" alt=""><div><div class="nm" id="hNm">Nusa Penida Dive Center</div><h1 id="hTitle"></h1></div></div>
+<div class="lang"><button type="button" id="bEN">EN</button><button type="button" id="bID">ID</button></div></div></header>
+<main>
+<div class="msg" id="load">...</div>
+<div class="card hide" id="cErr"><div class="msg" id="errTxt"></div><a class="btn2 wa hide" target="_blank" rel="noopener"></a></div>
+<form class="card hide" id="cForm" novalidate>
+ <p class="intro" id="tIntro"></p>
+ <div class="field"><label for="fNama" id="lNama"></label><input id="fNama" maxlength="100" autocomplete="name"></div>
+ <div class="field"><label for="fHp" id="lHp"></label><input type="tel" id="fHp" maxlength="30" autocomplete="tel" placeholder="+61 412 345 678" aria-describedby="sHp"><span class="sub" id="sHp"></span></div>
+ <div class="field"><label for="fEm" id="lEm"></label><input type="email" id="fEm" maxlength="120" autocomplete="email"></div>
+ <div class="field" role="group" aria-labelledby="lPaket"><label id="lPaket"></label><div id="pkBox"></div><button type="button" class="tambah" id="bTambah"></button></div>
+ <div class="row2">
+  <div class="field"><label for="fTgl" id="lTgl"></label><input type="date" id="fTgl"></div>
+  <div class="field"><label for="fPax" id="lPax"></label><input type="number" id="fPax" min="1" max="99" inputmode="numeric"></div>
+ </div>
+ <div class="field"><label for="fCat" id="lCat"></label><textarea id="fCat" maxlength="500"></textarea></div>
+ <div class="jebak" aria-hidden="true"><input id="fJebak" name="x_ref_kode" tabindex="-1" autocomplete="off"></div>
+ <div class="err" id="fErr" role="alert"></div>
+ <button class="btn" type="submit" id="bKirim"></button>
+ <div class="hint" id="tBawah"></div>
+</form>
+<div class="card hide ok" id="cDone" tabindex="-1"><div class="t">&#10003;</div><h2 id="tDone"></h2><div class="hint" id="tDoneTxt"></div><a class="btn2 wa hide" target="_blank" rel="noopener"></a></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* Form permintaan booking umum untuk tombol "Book Now" di web (SQL 039).
+   Pilihan di alamat: ?p=PKT-002 langsung memilih paket, ?lang=en atau ?lang=id menetapkan bahasa. */
+(function(){
+var L={
+ EN:{title:'Booking Request',intro:'Tell us your plan. We will check availability and reply on WhatsApp. No payment is needed now.',
+  nama:'Full name',hp:'WhatsApp number',hpSub:'Include your country code, e.g. +61 412 345 678',em:'Email (optional)',
+  paket:'Package',pilih:'Choose a package',saran:'Not sure yet, please advise me',tambah:'+ Add another package',hapus:'Remove package',
+  tgl:'Preferred date',pax:'Number of people',cat:'Notes (optional)',catPh:'Certification level, last dive, hotel, questions...',
+  kirim:'Send request',kirimi:'Sending...',bawah:'Your booking is confirmed only after we reply and send your invoice.',
+  wajib:'Please complete all required fields.',emailBad:'Invalid email format.',hpBad:'Invalid WhatsApp number. Please include your country code, e.g. +61 412 345 678.',
+  tglBad:'Please choose a date from today onwards.',paxBad:'Number of people must be 1 to 99.',gagal:'Connection failed. Please check your internet and try again.',
+  tutup:'The form is not available right now. Please contact us on WhatsApp.',done:'Thank you!',
+  doneTxt:'We have received your request (number {id}). This is not a confirmed booking yet. We will check availability and contact you on WhatsApp.',
+  wa:'Chat with us on WhatsApp',waTxt:'Hello, I have sent a booking request',kat:{'Tambahan':'Add-ons','Sewa':'Rental','Lainnya':'Other'},sat:{hari:'day',paket:'package'}},
+ ID:{title:'Permintaan Booking',intro:'Isi rencana Anda. Kami cek jadwalnya lalu membalas lewat WhatsApp. Belum perlu membayar sekarang.',
+  nama:'Nama lengkap',hp:'Nomor WhatsApp',hpSub:'Untuk nomor luar negeri, sertakan kode negara, contoh +61 412 345 678',em:'Email (opsional)',
+  paket:'Paket',pilih:'Pilih paket',saran:'Belum tahu, minta saran',tambah:'+ Tambah paket lain',hapus:'Hapus paket',
+  tgl:'Tanggal yang diinginkan',pax:'Jumlah peserta',cat:'Catatan (opsional)',catPh:'Level sertifikasi, terakhir menyelam, hotel, pertanyaan...',
+  kirim:'Kirim permintaan',kirimi:'Mengirim...',bawah:'Booking baru pasti setelah kami membalas dan mengirim invoice.',
+  wajib:'Mohon lengkapi semua isian bertanda.',emailBad:'Format email tidak valid.',hpBad:'Nomor WhatsApp tidak valid. Contoh: 0812 3456 7890 atau +61 412 345 678.',
+  tglBad:'Pilih tanggal mulai hari ini.',paxBad:'Jumlah peserta harus 1 sampai 99.',gagal:'Gagal terhubung. Periksa internet lalu coba lagi.',
+  tutup:'Form belum bisa dibuka saat ini. Silakan hubungi kami lewat WhatsApp.',done:'Terima kasih!',
+  doneTxt:'Permintaan Anda sudah kami terima (nomor {id}). Ini belum berarti booking pasti. Kami cek jadwalnya lalu menghubungi Anda lewat WhatsApp.',
+  wa:'Chat kami di WhatsApp',waTxt:'Halo, saya sudah mengirim permintaan booking',kat:{},sat:{}}
+};
+var MAKS=5,AKHIR=['Fast Boat','Tambahan','Sewa','Sewa Alat','Lainnya'];
+var Q=new URLSearchParams(location.search),bhs=(Q.get('lang')||navigator.language||'en').toLowerCase();
+var S={info:null,lang:/^(id|in)\b/.test(bhs)?'ID':'EN',pilih:[''],hasil:''};
+var SB=window.supabase&&window.supabase.createClient('https://kgwetvweoyfwskpybaic.supabase.co','sb_publishable_tduyVJpXNxo4Uv0YZ24IrA_DjgNk77H',{auth:{persistSession:false}});
+function $(id){return document.getElementById(id);}
+function t(k){return L[S.lang][k];}
+function set(id,v){$(id).textContent=v;}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function rp(n){return 'Rp '+String(Math.round(Number(n)||0)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');}
+function hariIni(){return new Date(Date.now()+8*3600000).toISOString().slice(0,10);}
+function grup(){
+  var g={},urut=[];
+  S.info.paket.forEach(function(p){var k=p.kategori||'Lainnya';if(!g[k]){g[k]=[];urut.push(k);}g[k].push(p);});
+  urut.sort(function(a,b){return AKHIR.indexOf(a)-AKHIR.indexOf(b);});
+  return urut.map(function(k){return {nama:k,isi:g[k]};});
+}
+// Nama lengkap dan harga di bawah pilihan, karena kotak pilihan memotong teks panjang di HP
+function ket(v){
+  var p=S.info.paket.filter(function(x){return x.kode===v;})[0];
+  return p?'<div class="sub ket">'+esc(p.nama)+': <b>'+rp(p.harga)+'</b>'+(p.satuan?' / '+esc(t('sat')[p.satuan]||p.satuan):'')+'</div>':'';
+}
+function gambarPaket(){
+  var gs=grup();
+  $('pkBox').innerHTML=S.pilih.map(function(v,i){
+    return '<div class="pk"><select data-i="'+i+'" aria-label="'+esc(t('paket'))+' '+(i+1)+'"><option value="">'+esc(t('pilih'))+'</option>'+
+      (i===0?'<option value="?"'+(v==='?'?' selected':'')+'>'+esc(t('saran'))+'</option>':'')+
+      gs.map(function(g){return '<optgroup label="'+esc(t('kat')[g.nama]||g.nama)+'">'+g.isi.map(function(p){
+        return '<option value="'+esc(p.kode)+'"'+(p.kode===v?' selected':'')+'>'+esc(p.nama)+' \u2014 '+rp(p.harga)+(p.satuan?' / '+esc(t('sat')[p.satuan]||p.satuan):'')+'</option>';}).join('')+'</optgroup>';}).join('')+
+      '</select>'+(i?'<button type="button" data-h="'+i+'" aria-label="'+esc(t('hapus'))+' '+(i+1)+'">&times;</button>':'')+'</div>'+
+      ket(v);
+  }).join('');
+  $('bTambah').className='tambah'+(S.pilih.length>=MAKS||!S.pilih[0]||S.pilih[0]==='?'?' hide':'');
+}
+function render(){
+  document.documentElement.lang=S.lang.toLowerCase();
+  $('bID').className=S.lang==='ID'?'on':'';$('bEN').className=S.lang==='EN'?'on':'';
+  $('bID').setAttribute('aria-pressed',S.lang==='ID');$('bEN').setAttribute('aria-pressed',S.lang==='EN');
+  set('hTitle',t('title'));set('tIntro',t('intro'));set('lNama',t('nama')+' *');set('lHp',t('hp')+' *');set('sHp',t('hpSub'));set('lEm',t('em'));
+  set('lPaket',t('paket')+' *');set('bTambah',t('tambah'));set('lTgl',t('tgl')+' *');set('lPax',t('pax')+' *');set('lCat',t('cat'));$('fCat').placeholder=t('catPh');
+  set('bKirim',t('kirim'));set('tBawah',t('bawah'));set('fErr','');set('tDone',t('done'));set('tDoneTxt',t('doneTxt').replace('{id}',S.hasil));set('errTxt',t('tutup'));
+  if(S.info){if(S.info.usaha)set('hNm',S.info.usaha);gambarPaket();}
+  var no=String((S.info&&S.info.telepon)||'+6287862264544').replace(/\D/g,'').replace(/^0/,'62');
+  document.querySelectorAll('.wa').forEach(function(a){a.classList.remove('hide');a.textContent=t('wa');
+    a.href='https://wa.me/'+no+(S.hasil?'?text='+encodeURIComponent(t('waTxt')+' ('+S.hasil+').'):'');});
+}
+function tandai(id,bad){var e=$(id);e.classList.toggle('bad',!!bad);if(bad)e.setAttribute('aria-invalid','true');else e.removeAttribute('aria-invalid');}
+function hpBenar(v){
+  v=v.replace('(0)','').replace(/[^0-9+]/g,'').replace(/^00/,'+').replace(/^0/,'+62').replace(/^62/,'+62').replace(/^\+620/,'+62');
+  return /^\+[1-9][0-9]{7,14}$/.test(v);
+}
+$('pkBox').addEventListener('change',function(e){var i=e.target.dataset.i;if(i===undefined)return;S.pilih[i]=e.target.value;if(S.pilih[0]==='?'||!S.pilih[0])S.pilih=[S.pilih[0]];
+  gambarPaket();var s=$('pkBox').querySelector('select[data-i="'+i+'"]');if(s)s.focus();});
+$('pkBox').addEventListener('click',function(e){var h=e.target.dataset.h;if(h===undefined)return;S.pilih.splice(Number(h),1);gambarPaket();$('bTambah').focus();});
+$('bTambah').onclick=function(){S.pilih.push('');gambarPaket();var s=$('pkBox').querySelectorAll('select');s[s.length-1].focus();};
+$('cForm').addEventListener('input',function(e){if(e.target.classList.contains('bad')){e.target.classList.remove('bad');e.target.removeAttribute('aria-invalid');}set('fErr','');});
+$('bID').onclick=function(){S.lang='ID';render();};
+$('bEN').onclick=function(){S.lang='EN';render();};
+$('cForm').onsubmit=function(ev){
+  ev.preventDefault();
+  var kode=S.pilih.filter(function(x){return x&&x!=='?';});
+  var d={nama:$('fNama').value.trim(),hp:$('fHp').value.trim(),email:$('fEm').value.trim(),paket:kode,mintaSaran:S.pilih[0]==='?',
+         tglKegiatan:$('fTgl').value,jumlahPeserta:Number($('fPax').value)||0,catatan:$('fCat').value.trim(),bahasa:S.lang,jebakan:$('fJebak').value};
+  var err='',fokus=null,s1=$('pkBox').querySelector('select');
+  function salah(id,pesan){tandai(id,true);if(!err){err=pesan;fokus=$(id);}}
+  ['fNama','fHp','fEm','fTgl','fPax'].forEach(function(id){tandai(id,false);});
+  s1.classList.remove('bad');
+  if(!d.nama)salah('fNama',t('wajib'));
+  if(!d.hp)salah('fHp',t('wajib'));else if(!hpBenar(d.hp))salah('fHp',t('hpBad'));
+  if(d.email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email))salah('fEm',t('emailBad'));
+  if(!kode.length&&!d.mintaSaran){s1.classList.add('bad');if(!err){err=t('wajib');fokus=s1;}}
+  if(!d.tglKegiatan)salah('fTgl',t('wajib'));else if(d.tglKegiatan<hariIni())salah('fTgl',t('tglBad'));
+  if(!$('fPax').value)salah('fPax',t('wajib'));else if(d.jumlahPeserta<1||d.jumlahPeserta>99||d.jumlahPeserta%1)salah('fPax',t('paxBad'));
+  set('fErr',err);if(err){fokus.focus();return;}
+  var b=$('bKirim');b.disabled=true;b.textContent=t('kirimi');
+  SB.rpc('permintaan_kirim',{d:d}).then(function(res){
+    if(res.error)throw res.error;var r=res.data;
+    b.disabled=false;b.textContent=t('kirim');
+    if(r&&r.ok){S.hasil=r.id;$('cForm').className='card hide';$('cDone').className='card ok';render();window.scrollTo(0,0);$('cDone').focus({preventScroll:true});}
+    else set('fErr',(r&&r.pesan&&r.pesan[S.lang])||t('gagal'));
+  }).catch(function(){b.disabled=false;b.textContent=t('kirim');set('fErr',t('gagal'));});
+};
+function tutup(){$('load').className='msg hide';$('cErr').className='card';render();}
+render();
+if(!SB){tutup();return;}
+SB.rpc('permintaan_form').then(function(res){
+  if(res.error||!res.data)throw res.error;
+  S.info=res.data;
+  var p=(Q.get('p')||'').trim().toUpperCase();
+  if(p&&S.info.paket.some(function(x){return x.kode===p;}))S.pilih=[p];
+  $('fTgl').min=hariIni();$('load').className='msg hide';$('cForm').className='card';render();
+}).catch(tutup);
+})();
+</script></body></html>

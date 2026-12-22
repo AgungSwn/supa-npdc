@@ -571,6 +571,8 @@ window.addEventListener('unhandledrejection',function(e){t('Galat: '+((e.reason&
     posBatalPembayaran: async function (id) { return await fn('pos_batal_bayar', { p_id: String(id || '') }); },
     posBatalInvoice: async function (no, alasan) { return await fn('pos_batal_invoice', { p_no: String(no || ''), p_alasan: alasan || '' }); },
     posHapusInvoice: async function (no) { return await fn('pos_hapus_invoice', { p_no: String(no || '') }); },
+    posPermintaanDaftar: async function (st) { return await fn('pos_permintaan_daftar', { p_status: st || '' }); },
+    posPermintaanUbah: async function (id, st, no) { return await fn('pos_permintaan_ubah', { p_id: String(id || ''), p_status: st, p_no: no || '' }); },
     posSimpanPaket: async function (d) { return await fn('pos_simpan_paket', { d: d || {} }); },
     posSimpanPengaturan: async function (d) { return await fn('pos_simpan_pengaturan', { d: d || {} }); },
     posBuatLinkForm: async function (no, ulang) { return await fn('pos_buat_link', { p_no: String(no || ''), p_ulang: !!ulang }); },
@@ -2643,7 +2645,7 @@ body.r-admin .dh-comp{display:none}
 <script>
 // TAMBAHAN BARU: penanda build tampilan, untuk memastikan HP & PC memuat file yang sama
 (function(){var v=document.getElementById('version');if(!v||!v.parentNode||document.getElementById('buildTag'))return;
-var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 22/12-d';v.parentNode.insertAdjacentElement('afterend',t);})();
+var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 22/12-e';v.parentNode.insertAdjacentElement('afterend',t);})();
 </script>
 
 <style id="headerHP">
@@ -2701,21 +2703,23 @@ var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.t
 .bn{position:relative}
 .bn .bd-n{position:absolute;top:3px;left:50%;margin-left:5px;min-width:18px;padding:0 5px;font-size:11px;line-height:18px}
 .bd-n[hidden],.pos-st.bukti[hidden]{display:none!important}
-#bdPesan{position:fixed;right:18px;bottom:18px;z-index:140;width:min(370px,calc(100% - 24px));background:#fff;border-left:6px solid #dc2626;border-radius:12px;padding:14px 16px;box-shadow:0 10px 30px rgba(11,46,69,.3);display:none}
-#bdPesan.on{display:block}
-#bdPesan b{display:block;margin-bottom:3px}
-#bdPesan .actions{margin-top:10px;display:flex;flex-direction:row;gap:8px}
-#bdPesan .actions .btn{width:auto;flex:1}
-@media(max-width:760px){#bdPesan{right:12px;bottom:calc(78px + env(safe-area-inset-bottom,0px))}}
-@media print{#bdPesan{display:none!important}}
+.bd-wadah{position:fixed;right:18px;bottom:18px;z-index:140;width:min(370px,calc(100% - 24px));display:flex;flex-direction:column;gap:10px;pointer-events:none}
+.bd-pesan{background:#fff;border-left:6px solid #dc2626;border-radius:12px;padding:14px 16px;box-shadow:0 10px 30px rgba(11,46,69,.3);display:none;pointer-events:auto}
+.bd-pesan.on{display:block}
+.bd-pesan b{display:block;margin-bottom:3px}
+.bd-pesan .actions{margin-top:10px;display:flex;flex-direction:row;gap:8px}
+.bd-pesan .actions .btn{width:auto;flex:1}
+@media(max-width:760px){.bd-wadah{right:12px;bottom:calc(78px + env(safe-area-inset-bottom,0px))}}
+@media print{.bd-wadah{display:none!important}}
 .tg-langkah{margin:0 0 12px;padding-left:20px;font-size:14px;line-height:1.6}
 .pos-tbl td.num,.pos-tbl th.num{text-align:right;white-space:nowrap}
 .pos-payrow{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line);font-size:13px}
 .pos-payrow.void{opacity:.5;text-decoration:line-through}
 .pos-payrow.void .btn{display:none}
-#pdBody .actbtns .btn{white-space:nowrap}
+#pdBody .actbtns .btn,#pmBody .actbtns .btn{white-space:nowrap}
+@media(max-width:760px){#pmBody .actbtns{flex-wrap:wrap}}
 /* Pemilik: tombol Lihat dan Hapus di Daftar Invoice tetap tampil */
-body.r-pemilik #pdBody td.act .btn{display:inline-block}
+body.r-pemilik #pdBody td.act .btn,body.r-pemilik #pmBody td.act .btn{display:inline-block}
 body.r-pemilik #posT-paket .pos-edit,body.r-pemilik #posT-atur .pos-edit{display:none!important}
 /* ikon menu POS (struk), gaya garis sama dengan ikon menu lain */
 .navbtn[data-page=pos]{--ic:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M6%203h12v18l-2.2-1.6L13.6%2021l-1.6-1.6L10.4%2021l-2.2-1.6L6%2021Z'/%3E%3Cpath%20d='M9.5%208h5M9.5%2011.5h5M9.5%2015H12'/%3E%3C/svg%3E")}
@@ -2816,10 +2820,10 @@ GROUP.pos='pos';TITLE.pos='POS Diving';
 /* ============ Sisipkan menu & halaman ============ */
 (function inject(){
   const grp=[].slice.call(document.querySelectorAll('.sidebar .navgroup')).find(g=>g.textContent.trim()==='Laporan');
-  const html='<div class="navgroup" id="posNavGrp">Penjualan</div><button class="navbtn" data-page="pos" onclick="posNav()">POS Diving<span class="bd-n" hidden></span></button>';
+  const html='<div class="navgroup" id="posNavGrp">Penjualan</div><button class="navbtn" data-page="pos" onclick="posNav()">POS Diving<span class="bd-n" data-bd="semua" hidden></span></button>';
   if(grp)grp.insertAdjacentHTML('beforebegin',html);else{const sb=document.querySelector('.sidebar');if(sb)sb.insertAdjacentHTML('beforeend',html);}
   const bn=document.querySelector('.bn[data-group="lainnya"]');
-  if(bn)bn.insertAdjacentHTML('beforebegin','<button class="bn" data-group="pos" onclick="posNav()"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-2.2-1.6L13.6 21l-1.6-1.6L10.4 21l-2.2-1.6L6 21Z"/><path d="M9.5 8h5M9.5 11.5h5M9.5 15H12"/></svg></span><span>POS</span><span class="bd-n" hidden></span></button>');
+  if(bn)bn.insertAdjacentHTML('beforebegin','<button class="bn" data-group="pos" onclick="posNav()"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-2.2-1.6L13.6 21l-1.6-1.6L10.4 21l-2.2-1.6L6 21Z"/><path d="M9.5 8h5M9.5 11.5h5M9.5 15H12"/></svg></span><span>POS</span><span class="bd-n" data-bd="semua" hidden></span></button>');
 
   if(!POS_ADMIN_BOLEH){const st=document.createElement('style');st.textContent='body.r-admin #posNavGrp,body.r-admin .navbtn[data-page="pos"],body.r-admin .bn[data-group="pos"]{display:none!important}';document.head.appendChild(st);}
   const sec=document.createElement('section');
@@ -2828,7 +2832,8 @@ GROUP.pos='pos';TITLE.pos='POS Diving';
 '<h1 class="heading">POS Diving</h1><p class="subtitle">Paket jasa layanan diving: DP, pelunasan, dan invoice pelanggan. Tanpa pajak dan service charge.</p>'+
 '<div class="pos-tabs" id="posTabs">'+
   '<button type="button" class="pos-edit" data-t="baru" onclick="posTab(\'baru\')">Invoice Baru</button>'+
-  '<button type="button" data-t="daftar" onclick="posTab(\'daftar\')">Daftar Invoice<span class="bd-n" hidden></span></button>'+
+  '<button type="button" data-t="daftar" onclick="posTab(\'daftar\')">Daftar Invoice<span class="bd-n" data-bd="bukti" hidden></span></button>'+
+  '<button type="button" data-t="minta" onclick="posTab(\'minta\')">Permintaan Web<span class="bd-n" data-bd="minta" hidden></span></button>'+
   '<button type="button" data-t="paket" onclick="posTab(\'paket\')">Paket Layanan</button>'+
   '<button type="button" data-t="atur" onclick="posTab(\'atur\')">Pengaturan</button>'+
 '</div>'+
@@ -2884,6 +2889,14 @@ GROUP.pos='pos';TITLE.pos='POS Diving';
  '</div><div class="actions"><button class="btn primary" type="button" onclick="posMuatDaftar()">Tampilkan</button></div></div>'+
  '<div class="cards" id="pdCards"></div>'+
  '<div class="panel"><div class="tablewrap"><table class="pos-tbl"><thead><tr><th>No. Invoice</th><th>Tanggal</th><th>Pelanggan</th><th>Kegiatan</th><th class="num">Total</th><th class="num">Diterima</th><th class="num">Sisa</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="pdBody"></tbody></table></div><p class="muted" id="pdInfo"></p></div>'+
+'</div>'+
+
+/* ----- Permintaan dari web ----- */
+'<div class="pos-sub" id="posT-minta" style="display:none">'+
+ '<div class="panel"><p class="muted" style="margin:0">Permintaan dari tombol Book Now di web. Cek jadwal dulu, balas tamunya lewat WhatsApp, lalu buat invoice.</p>'+
+  '<div class="pos-qrlink" id="pmLink"></div><div class="actions" style="margin-top:0"><button class="btn sm primary" type="button" onclick="posSalinForm()">Salin link form</button></div>'+
+  '<div class="grid" style="margin-top:14px"><div class="field"><label for="pmSt">Status</label><select id="pmSt" onchange="posMuatMinta()"><option value="Baru">Baru</option><option value="Selesai">Selesai</option><option value="Ditolak">Ditolak</option><option value="">Semua</option></select></div></div></div>'+
+ '<div class="panel"><div class="tablewrap"><table class="pos-tbl"><thead><tr><th>Masuk</th><th>Tamu</th><th>Paket</th><th>Kegiatan</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="pmBody"></tbody></table></div></div>'+
 '</div>'+
 
 /* ----- Paket ----- */
@@ -3029,7 +3042,7 @@ function muat(cb){
 }
 function galatMuat(m){
   P.data=null;$('posLoad').style.display='none';
-  ['baru','daftar','paket','atur'].forEach(x=>{$('posT-'+x).style.display='none';});
+  ['baru','daftar','minta','paket','atur'].forEach(x=>{$('posT-'+x).style.display='none';});
   const w=$('posWarn');w.style.display='block';w.style.background='#fee2e2';w.style.borderColor='#fca5a5';w.style.color='#7f1d1d';
   w.innerHTML='Data POS tidak dapat dimuat: <b>'+esc(m||'galat tidak diketahui')+'</b><br>Pastikan Code.gs terbaru (yang berisi blok POS Diving) sudah ditempel dan di-Deploy sebagai <b>versi baru</b> (Deploy &gt; Manage deployments &gt; Edit &gt; New version), lalu muat ulang halaman. <a href="#" id="posRetry" style="color:#7f1d1d;text-decoration:underline">Coba lagi</a>';
   $('posRetry').onclick=ev=>{ev.preventDefault();window.posNav();};
@@ -3053,9 +3066,10 @@ window.posTab=function(t){
     const h=(peran==='Admin'&&(b.dataset.t==='paket'||b.dataset.t==='atur'));
     b.style.display=h?'none':'';b.classList.toggle('on',b.dataset.t===t);
   });
-  ['baru','daftar','paket','atur'].forEach(x=>{$('posT-'+x).style.display=(x===t)?'':'none';});
+  ['baru','daftar','minta','paket','atur'].forEach(x=>{$('posT-'+x).style.display=(x===t)?'':'none';});
   if(t==='baru')posItemsInit();
   if(t==='daftar')posMuatDaftar();
+  if(t==='minta')posMuatMinta();
   if(t==='paket')renderPaket();
   if(t==='atur'){isiAtur();tgMuat();}
 };
@@ -3146,7 +3160,7 @@ window.posBayarSet=function(w){
 
 /* ============ Simpan invoice ============ */
 window.posReset=function(){
-  P.editNo='';
+  P.editNo='';P.minta='';
   $('pfForm').reset();
   $('pfItems').innerHTML='';
   $('pfEditBar').innerHTML='';
@@ -3169,13 +3183,14 @@ window.posSubmit=function(ev){
     if(jb>total){notice('Jumlah diterima melebihi total tagihan.',true);return;}
     d.bayar={jumlah:jb,tanggal:$('pfBayarTgl').value,metode:$('pfMetode').value,akunKas:$('pfKas').value};
   }
+  if(!(d.dpDiminta>0)){notice('DP wajib diisi (nominal rupiah, lebih dari nol).',true);$('pfDpMinta').focus();return;}
   const b=$('pfSave'),lbl=b.textContent;b.disabled=true;b.textContent='Menyimpan...';
-  if(!(d.dpDiminta>0)){notice('DP wajib diisi (nominal rupiah, lebih dari nol).');return;}
   rpc('posSimpanInvoice',[d],r=>{
     b.disabled=false;
     notice(r.message);
-    const was=P.editNo;
+    const was=P.editNo,minta=P.minta;
     window.posReset();
+    if(minta)rpc('posPermintaanUbah',[minta,'Selesai',r.no],()=>cekMinta());
     bukaInvoice(r.no);
     if(was)P.tab='daftar';
   },()=>{b.disabled=false;b.textContent=lbl;});
@@ -3499,7 +3514,7 @@ window.posUnduhQr=function(){
 window.posEdit=function(){
   const d=P.det;if(!d)return;
   $('posOv').classList.remove('on');
-  P.editNo=d.no;
+  P.editNo=d.no;P.minta='';
   window.posTab('baru');
   $('pfEditBar').innerHTML='<div class="editbar"><span>Mengedit invoice '+esc(d.no)+'. Pembayaran yang sudah masuk tidak berubah.</span><a id="pfEditCancel">Batal edit</a></div>';
   $('pfEditCancel').onclick=()=>window.posReset();
@@ -3561,9 +3576,18 @@ window.posWa=function(){
 const BK={rows:[],stop:false,urut:0};
 const KB='npdc_bukti_lihat';
 function belumAdaFn(e){return !!e&&(e.code==='PGRST202'||/Could not find the function/i.test(e.message||''));}
+/* Angka merah: menu POS = semua, tab Daftar Invoice = bukti DP, tab Permintaan Web = permintaan baru */
+function lencana(){
+  const bukti=BK.rows.length,minta=MT.rows.length;
+  document.querySelectorAll('.bd-n').forEach(e=>{
+    const w=e.dataset.bd,b=w==='minta'?0:bukti,m=w==='bukti'?0:minta;
+    e.hidden=!(b+m);e.textContent=(b+m)||'';
+    e.title=[b?b+' bukti DP belum dicatat':'',m?m+' permintaan web belum ditangani':''].filter(Boolean).join(', ');
+  });
+}
 function tandaiBukti(){
-  const n=BK.rows.length,ada={};BK.rows.forEach(x=>{ada[x.no]=1;});
-  document.querySelectorAll('.bd-n').forEach(e=>{e.hidden=!n;e.textContent=n||'';e.title=n?n+' bukti DP belum dicatat':'';});
+  const ada={};BK.rows.forEach(x=>{ada[x.no]=1;});
+  lencana();
   document.querySelectorAll('[data-bukti]').forEach(e=>{e.hidden=!ada[e.dataset.bukti];});
 }
 function tutupPesan(){$('bdPesan').classList.remove('on');}
@@ -3599,12 +3623,92 @@ async function cekBukti(){
   }catch(e){}
 }
 (function(){
-  const b=document.createElement('div');b.id='bdPesan';b.setAttribute('role','status');document.body.appendChild(b);
-  setInterval(cekBukti,30000);
-  document.addEventListener('visibilitychange',cekBukti);
+  const w=document.createElement('div');w.className='bd-wadah';
+  w.innerHTML='<div id="bmPesan" class="bd-pesan" role="status"></div><div id="bdPesan" class="bd-pesan" role="status"></div>';
+  document.body.appendChild(w);
+  const cek=()=>{cekBukti();cekMinta();};
+  setInterval(cek,30000);
+  document.addEventListener('visibilitychange',cek);
   let t=null;const rl=$('roleLabel');
-  if(rl)new MutationObserver(()=>{clearTimeout(t);t=setTimeout(cekBukti,1500);}).observe(rl,{childList:true});
+  if(rl)new MutationObserver(()=>{clearTimeout(t);t=setTimeout(cek,1500);}).observe(rl,{childList:true});
 })();
+
+/* ============ Permintaan booking dari web (SQL 039, halaman book.html) ============ */
+const MT={rows:[],stop:false,urut:0,list:[]};
+const KM='npdc_minta_lihat';
+function tutupMinta(){$('bmPesan').classList.remove('on');}
+async function cekMinta(){
+  if(!window.SESI_TOKEN){MT.rows=[];lencana();tutupMinta();return;}
+  if(MT.stop||document.visibilityState!=='visible')return;
+  const u=++MT.urut;
+  try{
+    const r=await SB.rpc('pos_permintaan_baru');
+    if(u!==MT.urut||!window.SESI_TOKEN)return;
+    if(r.error){if(belumAdaFn(r.error))MT.stop=true;return;}
+    MT.rows=r.data||[];lencana();
+    let lama=[];try{lama=JSON.parse(localStorage.getItem(KM))||[];}catch(e){}
+    try{localStorage.setItem(KM,JSON.stringify(MT.rows.map(x=>x.id)));}catch(e){}
+    const baru=MT.rows.filter(x=>lama.indexOf(x.id)<0);
+    if(!MT.rows.length)tutupMinta();
+    if(!baru.length)return;
+    $('bmPesan').innerHTML='<b>'+(baru.length===1?'Permintaan booking baru':baru.length+' permintaan booking baru')+'</b><div>'+
+      baru.slice(0,3).map(x=>esc(x.nama)+' \u2022 '+tglId(x.tgl)+' \u2022 '+x.pax+' orang').join('<br>')+(baru.length>3?'<br>dan '+(baru.length-3)+' lainnya':'')+
+      '</div><div class="actions"><button class="btn sm primary" type="button" id="bmBuka">Lihat permintaan</button><button class="btn sm secondary" type="button" id="bmTutup">Tutup</button></div>';
+    $('bmTutup').onclick=tutupMinta;
+    $('bmBuka').onclick=()=>{tutupMinta();$('posOv').classList.remove('on');$('pmSt').value='Baru';P.tab='minta';window.posNav();};
+    $('bmPesan').classList.add('on');
+  }catch(e){}
+}
+function linkForm(){return new URL('book.html',location.href.split(/[?#]/)[0]).href;}
+window.posSalinForm=function(){
+  const gagal=()=>notice('Gagal menyalin, salin manual.',true);
+  try{navigator.clipboard.writeText(linkForm()).then(()=>notice('Link form disalin.'),gagal);}catch(e){gagal();}
+};
+window.posMuatMinta=function(){
+  $('pmLink').textContent=linkForm();
+  rpc('posPermintaanDaftar',[$('pmSt').value],r=>{
+    MT.list=r||[];
+    const st={Baru:'dp',Selesai:'lunas',Ditolak:'batal'};
+    $('pmBody').innerHTML=MT.list.length?MT.list.map((x,i)=>{
+      const tb=(kls,teks,fn)=>'<button class="btn sm '+kls+'" type="button" onclick="'+fn+'">'+teks+'</button>';
+      return '<tr><td data-label="Masuk"><span>'+tglId(x.waktu)+' '+esc(x.waktu.slice(11))+'<div class="muted">'+esc(x.id)+'</div></span></td>'+
+      '<td data-label="Tamu"><span><b>'+esc(x.nama)+'</b><div class="muted">'+esc(x.hp)+(x.email?'<br>'+esc(x.email):'')+'</div></span></td>'+
+      '<td data-label="Paket"><span>'+(x.paket.length?x.paket.map(p=>esc(p.nama)).join('<br>'):'Minta saran')+(x.catatan?'<div class="muted" style="white-space:pre-line">Catatan: '+esc(x.catatan)+'</div>':'')+'</span></td>'+
+      '<td data-label="Kegiatan"><span>'+tglId(x.tgl)+'<div class="muted">'+x.pax+' orang</div></span></td>'+
+      '<td data-label="Status"><span><span class="pos-st '+st[x.status]+'">'+esc(x.status)+'</span>'+(x.noInvoice?'<div class="muted">'+esc(x.noInvoice)+'</div>':'')+'</span></td>'+
+      '<td class="act"><div class="actbtns">'+tb('secondary','WhatsApp','posMintaWa('+i+')')+
+        (x.status==='Baru'?tb('primary','Buat invoice','posMintaInvoice('+i+')')+tb('secondary','Selesai','posMintaStatus('+i+',\'Selesai\')')+tb('danger','Tolak','posMintaStatus('+i+',\'Ditolak\')')
+          :(x.noInvoice?tb('primary','Lihat invoice','posBuka(\''+esc(x.noInvoice)+'\')'):tb('secondary','Buka lagi','posMintaStatus('+i+',\'Baru\')')))+'</div></td></tr>';
+    }).join(''):'<tr><td class="empty" colspan="6">Belum ada permintaan.</td></tr>';
+    cekMinta();
+  },e=>{
+    const m=String((e&&e.message)||e||'');
+    $('pmBody').innerHTML='<tr><td class="empty" colspan="6">'+(/Could not find the function|PGRST202/i.test(m)?'Fitur ini belum aktif di database. Jalankan SQL 039 di Supabase dulu.':esc(m))+'</td></tr>';
+  });
+};
+window.posMintaStatus=function(i,st){
+  const x=MT.list[i];if(!x)return;
+  const go=()=>rpc('posPermintaanUbah',[x.id,st],r=>{notice(r.message);window.posMuatMinta();});
+  if(st==='Ditolak')konfirm('Tolak permintaan dari '+x.nama+'? Tamu tidak diberi tahu otomatis, jadi balas lewat WhatsApp kalau perlu.',go,'Ya, tolak');else go();
+};
+window.posMintaWa=function(i){
+  const x=MT.list[i];if(!x)return;
+  const nm=(P.data.profil&&P.data.profil.nama)||'Nusa Penida Dive Center',pk=x.paket.map(p=>p.nama).join(', '),en=x.bahasa==='EN';
+  const msg=en?'Hello '+x.nama+', this is '+nm+'. Thank you for your booking request '+x.id+':\n'+(pk?pk+'\n':'')+fdt(x.tgl,'EN')+', '+x.pax+' pax\n'
+              :'Halo '+x.nama+', kami dari '+nm+'. Terima kasih atas permintaan booking '+x.id+':\n'+(pk?pk+'\n':'')+fdt(x.tgl,'ID')+', '+x.pax+' orang\n';
+  window.open('https://wa.me/'+x.hp.replace(/\D/g,'')+'?text='+encodeURIComponent(msg),'_blank');
+};
+/* Isi form Invoice Baru dari permintaan. Setelah disimpan, permintaannya otomatis ditandai Selesai. */
+window.posMintaInvoice=function(i){
+  const x=MT.list[i];if(!x)return;
+  window.posReset();window.posTab('baru');P.minta=x.id;
+  $('pfEditBar').innerHTML='<div class="editbar"><span>Invoice dari permintaan web '+esc(x.id)+'. Periksa jadwal, harga, dan isi DP sebelum menyimpan.</span><a id="pfEditCancel">Batal</a></div>';
+  $('pfEditCancel').onclick=()=>window.posReset();
+  $('pfNama').value=x.nama;$('pfTelp').value=x.hp;$('pfEmail').value=x.email;$('pfTglLay').value=x.tgl;$('pfPax').value=x.pax;$('pfBahasa').value=x.bahasa;
+  const it=x.paket.map(p=>paketAktif().find(y=>y.kode===p.kode)||{nama:p.nama,harga:0});
+  if(it.length){$('pfItems').innerHTML='';it.forEach(p=>window.posAddItem({kode:p.kode,akun:p.akun,satuan:p.satuan,deskripsi:p.deskripsi,nama:p.nama,harga:p.harga,qty:p.satuan==='pax'?x.pax:1}));}
+  window.scrollTo(0,0);
+};
 
 /* ============ Sambungan Telegram (Pengaturan, khusus Operator & Pemilik) ============ */
 let tgPutaran=0;
