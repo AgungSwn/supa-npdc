@@ -555,6 +555,7 @@ window.addEventListener('unhandledrejection',function(e){t('Galat: '+((e.reason&
     usulanDaftar: async function () { return await fn('usulan_daftar'); },
     usulanSetujui: async function (id) { return await fn('usulan_setujui', { p_id: id }); },
     usulanTolak: async function (id, alasan) { return await fn('usulan_tolak', { p_id: id, p_alasan: alasan || '' }); },
+    usulanPerbaiki: async function (id, d) { return await fn('usulan_perbaiki', { p_id: id, d: d || {} }); },
     usulanTarik: async function (id) { return await fn('usulan_tarik', { p_id: id }); },
     /* ---------- POS Diving ---------- */
     posGetData: async function () {
@@ -802,7 +803,8 @@ window.addEventListener('unhandledrejection',function(e){t('Galat: '+((e.reason&
         </div>
       </form>
       <div class="panel" id="ktTungguBox" style="display:none"><h3 id="ktTungguJudul"></h3><div id="ktTunggu"></div></div>
-      <div class="panel" id="ktLainBox" style="display:none"><h3>Sudah diproses, 7 hari terakhir</h3><div id="ktLain"></div></div>
+      <div class="panel" id="ktTolakBox" style="display:none"><h3>Ditolak, perlu diperbaiki</h3><div id="ktTolak"></div></div>
+      <div class="panel" id="ktLainBox" style="display:none"><h3>Sudah terverifikasi, 7 hari terakhir</h3><div id="ktLain"></div></div>
     </section>
 
     <!-- ================= DAFTAR JURNAL ================= -->
@@ -2684,7 +2686,7 @@ body.r-admin .dh-comp{display:none}
 <script>
 // TAMBAHAN BARU: penanda build tampilan, untuk memastikan HP & PC memuat file yang sama
 (function(){var v=document.getElementById('version');if(!v||!v.parentNode||document.getElementById('buildTag'))return;
-var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 22/12-g';v.parentNode.insertAdjacentElement('afterend',t);})();
+var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 22/12-h';v.parentNode.insertAdjacentElement('afterend',t);})();
 </script>
 
 <style id="headerHP">
@@ -4687,6 +4689,9 @@ async function tgMuat(){
 .kt-u .actions .btn{flex:0 1 auto}
 .kt-u .btn.setuju{background:var(--green);border-color:var(--green);color:#fff;font-weight:700}
 .kt-u .btn.setuju:hover{background:#166534}
+.kt-asli{margin-top:6px;font-size:13px;color:var(--amber)}
+.kt-ubah{margin-top:12px}
+#page-kalimat .kt-ubah label{font-size:13px}
 .kt-u .actions input{flex:1 1 180px;min-width:0}
 </style>
 <script id="kalimatBaca">
@@ -5046,21 +5051,27 @@ function muatUsulan(){
 }
 function kartu(x,verif){
   const st=x.status==='Menunggu'?'':(x.status==='Disetujui'?`<span class="pill">Terverifikasi</span> ${esc(x.jurnal)} · oleh ${esc(x.pemutus)}`:`<span class="pill off">Ditolak</span> oleh ${esc(x.pemutus)}${x.alasan?': '+esc(x.alasan):''}`);
-  const aksi=x.status!=='Menunggu'?'':(verif?`<button type="button" class="btn setuju sm" data-setuju="${x.id}">✓ Verifikasi</button><button type="button" class="btn secondary sm" data-tolak="${x.id}">Tolak</button>`:'')
+  const bisaUbah=!!K.u.bolehPerbaiki&&(verif||(x.saya&&K.u.bolehTulis&&x.status==='Ditolak'));
+  const ubah=bisaUbah?`<button type="button" class="btn secondary sm" data-ubah="${x.id}">Perbaiki</button>`:'';
+  const a=x.asli,beda=a?[a.ket!==x.ket&&a.ket,Number(a.nominal)!==Number(x.nominal)&&rp(a.nominal),a.debit!==x.debit&&'Debit '+namaAkun(a.debit),a.kredit!==x.kredit&&'Kredit '+namaAkun(a.kredit),a.tgl!==x.tgl&&tglId(a.tgl),a.opr!==x.opr&&'OPR '+a.opr].filter(Boolean):[];
+  const aksi=x.status==='Disetujui'?'':x.status==='Ditolak'?ubah+(x.saya?`<button type="button" class="btn secondary sm" data-tarik="${x.id}">Hapus</button>`:''):(verif?`<button type="button" class="btn setuju sm" data-setuju="${x.id}">✓ Verifikasi</button>${ubah}<button type="button" class="btn secondary sm" data-tolak="${x.id}">Tolak</button>`:'')
     +(x.saya?`<button type="button" class="btn secondary sm" data-tarik="${x.id}">Tarik kembali</button>`:'');
   return `<div class="kt-u" data-id="${x.id}"><div class="atas"><span>${esc(x.ket)}</span><span>${rp(x.nominal)}</span></div>
     <div class="dk"><b>Debit</b><span>${esc(namaAkun(x.debit))}</span><b>Kredit</b><span>${esc(namaAkun(x.kredit))}</span></div>
     <div class="muted">${tglId(x.tgl)} · OPR ${esc(x.opr)} · ditulis ${esc(x.oleh)}${x.kalimat?'<br>“'+esc(x.kalimat)+'”':''}</div>
+    ${beda.length?'<div class="kt-asli">Diperbaiki '+esc(x.pengubah)+'. Sebelumnya: '+esc(beda.join(' · '))+'</div>':''}
     ${st?'<div style="margin-top:6px;font-size:13px">'+st+'</div>':''}${aksi?'<div class="actions">'+aksi+'</div>':''}</div>`;
 }
 function gambarUsulan(u){
-  const tunggu=terima(u),lain=u.rows.filter(x=>x.status!=='Menunggu'),nm=u.verifikator||'Supervisor';
+  const tunggu=terima(u),lain=u.rows.filter(x=>x.status==='Disetujui'),tolak=u.rows.filter(x=>x.status==='Ditolak'),nm=u.verifikator||'Supervisor';
   $('ktForm').style.display=u.bolehTulis?'':'none';
   $('ktInfo').textContent=u.bolehTulis?'':'Masa uji paralel: transaksi FO masih dicatat di Google Sheet.'+(u.bolehVerifikasi?' Di sini Anda memverifikasi transaksi yang ditulis Operator atau Pemilik.':'');
   $('ktInfo').style.display=u.bolehTulis?'none':'';
   $('ktTungguJudul').textContent=u.bolehVerifikasi?`Perlu Anda verifikasi (${tunggu.length})`:`Menunggu verifikasi ${nm} (${tunggu.length})`;
   $('ktTunggu').innerHTML=tunggu.map(x=>kartu(x,u.bolehVerifikasi)).join('')||'<div class="muted">Tidak ada transaksi yang menunggu.</div>';
   $('ktTungguBox').style.display='';
+  $('ktTolak').innerHTML=tolak.map(x=>kartu(x,u.bolehVerifikasi)).join('');
+  $('ktTolakBox').style.display=tolak.length?'':'none';
   $('ktLain').innerHTML=lain.map(x=>kartu(x,false)).join('');
   $('ktLainBox').style.display=lain.length?'':'none';
 }
@@ -5068,9 +5079,31 @@ function putuskan(fn,arg,b){
   b.disabled=true;
   rpc(fn,arg,r=>{notice(r.message);muatUsulan();},e=>{notice((e&&e.message)||String(e),true);muatUsulan();});
 }
-$('ktTungguBox').addEventListener('click',ev=>{
+/* Formulir perbaikan, dibuka di dalam kartunya */
+function bukaUbah(id){
+  const x=K.u.rows.find(y=>y.id===id),k=document.querySelector(`.kt-u[data-id="${id}"]`);if(!x||!k)return;
+  const f=K.form,ak=opts(f.akun,a=>a.Kode_Akun,akunLabel,'-- Pilih akun --');
+  const kol=(n,l,isi,lbr)=>`<div class="field${lbr?' mfull':''}"><label for="ktU_${n}">${l}</label>${isi}</div>`;
+  k.innerHTML=`<div class="muted">${x.kalimat?'“'+esc(x.kalimat)+'”':esc(x.ket)} · ditulis ${esc(x.oleh)}</div><form class="kt-ubah" data-ubahform="${id}" novalidate><div class="grid g2">
+    ${kol('debit','Akun Debit',`<select id="ktU_debit">${ak}</select>`,1)}${kol('kredit','Akun Kredit',`<select id="ktU_kredit">${ak}</select>`,1)}
+    ${kol('nominal','Jumlah (Rp)','<input id="ktU_nominal" inputmode="numeric" autocomplete="off" oninput="fmtInput(this)">',1)}${kol('ket','Keterangan','<input id="ktU_ket" maxlength="200" autocomplete="off">',1)}
+    ${kol('tgl','Tanggal','<input type="date" id="ktU_tgl">')}${kol('opr','OPR',`<select id="ktU_opr">${opts(f.operator,o=>o.Kode_OPR,o=>o.Kode_OPR+(o.Nama?' — '+o.Nama:''),'-- Pilih OPR --')}</select>`)}
+    </div><div class="actions"><button type="submit" class="btn ${K.u.bolehVerifikasi?'setuju':'primary'} sm">${K.u.bolehVerifikasi?'✓ Simpan & verifikasi':'Kirim ulang'}</button><button type="button" class="btn secondary sm" data-urung>Batal</button></div></form>`;
+  ['debit','kredit','ket','tgl','opr'].forEach(n=>{$('ktU_'+n).value=x[n];});
+  $('ktU_nominal').value=nf.format(x.nominal);$('ktU_debit').focus();
+}
+$('page-kalimat').addEventListener('submit',ev=>{
+  const id=ev.target.dataset.ubahform;if(!id)return;
+  ev.preventDefault();
+  const v=n=>$('ktU_'+n).value.trim(),d={tanggal:v('tgl'),opr:v('opr'),keterangan:v('ket'),akunDebit:v('debit'),akunKredit:v('kredit'),nominal:readNum($('ktU_nominal'))};
+  const b=ev.target.querySelector('[type=submit]');if(b.disabled)return;
+  b.disabled=true;
+  rpc('usulanPerbaiki',[Number(id),d],r=>{notice(r.message);muatUsulan();},e=>{b.disabled=false;notice((e&&e.message)||String(e),true);});
+});
+$('page-kalimat').addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b)return;const s=b.dataset;
-  if(s.setuju)putuskan('usulanSetujui',[Number(s.setuju)],b);
+  if(s.ubah){gambarUsulan(K.u);bukaUbah(Number(s.ubah));}
+  else if(s.setuju)putuskan('usulanSetujui',[Number(s.setuju)],b);
   else if(s.tarik)putuskan('usulanTarik',[Number(s.tarik)],b);
   else if(s.tolak){
     b.parentNode.innerHTML=`<input maxlength="200" aria-label="Alasan ditolak" placeholder="Alasan (boleh kosong)" autocomplete="off"><button type="button" class="btn danger sm" data-tolakya="${s.tolak}">Ya, tolak</button><button type="button" class="btn secondary sm" data-urung>Batal</button>`;
@@ -5085,8 +5118,8 @@ async function periksa(){
   try{
     const r=await SB.rpc('usulan_daftar');if(r.error||!r.data)return;
     const lama=JSON.stringify(K.u||null);terima(r.data);
-    const e=document.activeElement;
-    if($('page-kalimat').classList.contains('active')&&JSON.stringify(r.data)!==lama&&!(e&&$('ktTungguBox').contains(e)))gambarUsulan(r.data);
+    const e=document.querySelector('.kt-u input');   /* sedang mengisi alasan atau perbaikan: jangan digambar ulang */
+    if($('page-kalimat').classList.contains('active')&&JSON.stringify(r.data)!==lama&&!e)gambarUsulan(r.data);
   }catch(e){}
 }
 setInterval(periksa,60000);setTimeout(periksa,4000);
