@@ -74,7 +74,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--lagoon);border-c
    <div class="field"><label for="fTgl" id="lTgl"></label><input type="date" id="fTgl"></div>
    <div class="field"><label for="fPax" id="lPax"></label><input type="number" id="fPax" min="1" max="99" inputmode="numeric"></div>
   </div>
-  <div class="field"><label id="lMetode"></label><div class="metode"><label id="mQ"><input type="radio" name="metode" value="QRIS">QRIS</label><label id="mT"><input type="radio" name="metode" value="Transfer"><span id="lTrf"></span></label></div><div class="bayar hide" id="bayarBox"></div></div>
+  <div class="field"><label id="lMetode"></label><div class="metode"><label id="mQ" class="hide"><input type="radio" name="metode" value="QRIS">QRIS</label><label id="mT"><input type="radio" name="metode" value="Transfer"><span id="lTrf"></span></label></div><div class="bayar hide" id="bayarBox"></div></div>
   <div class="field"><label id="lBukti"></label><div class="file" id="fileBox"><span id="fileTxt"></span></div><input type="file" id="fBukti" accept="image/jpeg,image/png,image/webp,application/pdf" class="hide"></div>
   <div class="field"><label for="fCat" id="lCat"></label><textarea id="fCat" maxlength="500"></textarea></div>
   <div class="err" id="fErr"></div>
@@ -94,9 +94,9 @@ var L={
   cat:'Catatan (opsional)',kirim:'Kirim',kirimi:'Mengirim...',unggah:'Mengunggah bukti...',wajib:'Mohon lengkapi semua isian bertanda.',
   emailBad:'Format email tidak valid.',hpBad:'Nomor HP tidak valid.',tglBad:'Tanggal kegiatan tidak valid.',paxBad:'Jumlah peserta harus 1 sampai 99.',
   fileBad:'Bukti DP harus berupa JPG, PNG, WEBP, atau PDF.',fileBesar:'Ukuran bukti maksimal 5 MB.',fileWajib:'Bukti DP wajib diunggah.',
-  petunjuk:'Pilih metode pembayaran DP di formulir bawah untuk melihat kode QRIS atau nomor rekening.',
+  petunjukTrf:'Nomor rekening untuk DP ada di formulir bawah.',petunjuk:'Pilih metode pembayaran DP di formulir bawah untuk melihat kode QRIS atau nomor rekening.',
   scan:'Scan kode ini dengan aplikasi bank atau e-wallet, lalu pastikan nominalnya sesuai. Bayar dari HP yang sama? Simpan gambarnya, lalu buka lewat menu scan di aplikasi pembayaran.',
-  simpan:'Simpan gambar QRIS',qrKosong:'Kode QRIS belum tersedia di halaman ini. Silakan minta kodenya ke admin kami, atau pilih Transfer bank.',
+  simpan:'Simpan gambar QRIS',
   rekKosong:'Nomor rekening belum tersedia di halaman ini. Silakan hubungi admin kami.',
   gagal:'Gagal terhubung. Periksa internet lalu coba lagi.',done:'Terima kasih!',tutup:'Link tidak dapat dibuka.'},
  EN:{title:'Booking Form',inv:'Invoice ',ringkas:'Booking Summary',paket:'Package',total:'Total',dp:'Deposit to pay',rek:'Transfer to account',
@@ -105,14 +105,14 @@ var L={
   cat:'Notes (optional)',kirim:'Submit',kirimi:'Sending...',unggah:'Uploading proof...',wajib:'Please complete all required fields.',
   emailBad:'Invalid email format.',hpBad:'Invalid phone number.',tglBad:'Invalid activity date.',paxBad:'Number of participants must be 1 to 99.',
   fileBad:'Deposit proof must be JPG, PNG, WEBP or PDF.',fileBesar:'Proof must be at most 5 MB.',fileWajib:'Deposit proof is required.',
-  petunjuk:'Choose a deposit payment method in the form below to see the QRIS code or bank account.',
+  petunjukTrf:'The bank account for the deposit is in the form below.',petunjuk:'Choose a deposit payment method in the form below to see the QRIS code or bank account.',
   scan:'Scan this code with your bank or e-wallet app, then make sure the amount is correct. Paying from this phone? Save the image and open it from the scan menu in your payment app.',
-  simpan:'Save QRIS image',qrKosong:'The QRIS code is not available on this page yet. Please ask our admin for it, or choose Bank transfer.',
+  simpan:'Save QRIS image',
   rekKosong:'The bank account is not available on this page yet. Please contact our admin.',
   gagal:'Connection failed. Please check your internet and try again.',done:'Thank you!',tutup:'This link cannot be opened.'}
 };
-var S={info:null,lang:'ID',file:null,hasil:null,qr:false};
-var QRIS='qris.png'; // gambar QRIS resmi usaha, satu folder dengan halaman ini
+var S={info:null,lang:'ID',file:null,hasil:null};
+var QRIS=''; // kosong = pilihan QRIS disembunyikan. Kalau gambar QRIS usaha sudah ada, isi nama filenya, misalnya 'qris.png'
 var EXT={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf'};
 function $(id){return document.getElementById(id);}
 function t(k){return L[S.lang][k];}
@@ -126,7 +126,7 @@ function render(){
   set('hNm',i.usaha||'');set('hTitle',t('title'));set('hNo',t('inv')+i.no);
   set('tRingkas',t('ringkas'));set('lPaket',t('paket'));set('vPaket',(i.paket||[]).join(', '));
   set('lTotal',t('total'));set('vTotal',rp(i.total));set('lDp',(i.labelDp||'DP')==='DP'?t('dp'):i.labelDp);set('vDp',rp(i.dp));
-  set('petunjuk',t('petunjuk'));renderBayar();
+  set('petunjuk',t(QRIS?'petunjuk':'petunjukTrf'));renderBayar();
   set('infoBayar',i.info||'');
   set('tForm',t('form'));set('lNama',t('nama')+' *');set('lHp',t('hp')+' *');set('lEm',t('em')+' *');set('lAsal',t('asal')+' *');
   set('lTgl',t('tgl')+' *');set('lPax',t('pax')+' *');set('lMetode',t('metode')+' *');set('lTrf',t('trf'));set('lBukti',t('bukti')+' *');
@@ -135,12 +135,11 @@ function render(){
 }
 function renderBayar(){
   var m=document.querySelector('input[name=metode]:checked'),i=S.info,h='',box=$('bayarBox');
-  $('mQ').className=m&&m.value==='QRIS'?'on':'';$('mT').className=m&&m.value==='Transfer'?'on':'';
+  $('mQ').className=!QRIS?'hide':m&&m.value==='QRIS'?'on':'';$('mT').className=m&&m.value==='Transfer'?'on':'';
   box.className=m?'bayar':'bayar hide';if(!m||!i){box.innerHTML='';return;}
   h='<div class="nom"><span>'+esc($('lDp').textContent)+'</span><b>'+rp(i.dp)+'</b></div>';
   if(m.value==='QRIS'){
-    h+=S.qr?'<img class="qr" src="'+QRIS+'" alt="QRIS"><div class="hint">'+esc(t('scan'))+'</div><a class="btn2" href="'+QRIS+'" download="QRIS-Nusa-Penida-Dive-Center.png">'+esc(t('simpan'))+'</a>'
-      :'<div class="hint">'+esc(t('qrKosong'))+'</div>';
+    h+='<img class="qr" src="'+QRIS+'" alt="QRIS"><div class="hint">'+esc(t('scan'))+'</div><a class="btn2" href="'+QRIS+'" download="QRIS-Nusa-Penida-Dive-Center.png">'+esc(t('simpan'))+'</a>';
   }else{
     h+=(i.rekening||[]).length?'<div class="hint" style="margin-bottom:0">'+esc(t('rek'))+':</div>'+i.rekening.map(function(r){return '<div class="rek"><b>'+esc(r.bank)+' &middot; '+esc(r.no)+'</b>'+(r.an?'a.n. '+esc(r.an):'')+'</div>';}).join('')
       :'<div class="hint">'+esc(t('rekKosong'))+'</div>';
@@ -149,7 +148,7 @@ function renderBayar(){
 }
 function tandai(id,bad){$(id).classList.toggle('bad',!!bad);}
 document.querySelectorAll('input[name=metode]').forEach(function(r){r.addEventListener('change',renderBayar);});
-(function(){var g=new Image();g.onload=function(){S.qr=true;renderBayar();};g.src=QRIS;})();
+if(!QRIS)$('mT').querySelector('input').checked=true;
 $('fileBox').onclick=function(){$('fBukti').click();};
 $('fBukti').onchange=function(){var f=this.files&&this.files[0];S.file=f||null;$('fileBox').className='file'+(f?' ada':'');set('fileTxt',f?f.name:t('pilih'));};
 $('bID').onclick=function(){S.lang='ID';render();};
