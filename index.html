@@ -3015,7 +3015,7 @@ GROUP.pos='pos';TITLE.pos='POS Diving';
 '</div>'+
 
 /* ----- Pengaturan ----- */
-'<div class="pos-sub" id="posT-atur" style="display:none"><div class="panel" id="tgPanel"></div><div class="panel"><form id="paForm" onsubmit="posSaveAtur(event)">'+
+'<div class="pos-sub" id="posT-atur" style="display:none"><div class="panel" id="tgPanel"></div><div class="panel" id="waPanel"></div><div class="panel"><form id="paForm" onsubmit="posSaveAtur(event)">'+
  '<h3>Akun pembukuan</h3>'+
  '<div class="grid">'+
   '<div class="field"><label for="paPend">Akun pendapatan bawaan</label><select id="paPend"></select><div class="muted">Dipakai bila paket tidak punya akun pendapatan sendiri.</div></div>'+
@@ -3170,7 +3170,7 @@ window.posTab=function(t){
   if(t==='daftar')posMuatDaftar();
   if(t==='paket')renderPaket();
   if(t==='pelanggan'){PL.det=null;window.posMuatPelanggan();}
-  if(t==='atur'){isiAtur();tgMuat();}
+  if(t==='atur'){isiAtur();tgMuat();waMuat();}
 };
 
 /* ============ Opsi form (OPR, akun, metode) ============ */
@@ -3880,6 +3880,64 @@ async function tgMuat(){
   if(!$('tgPanel').innerHTML)$('tgPanel').innerHTML='<h3>Notifikasi Telegram</h3><p class="muted" style="margin:0">Memuat...</p>';
   try{const d=await tgRpc('tg_status');if(u===tgPutaran)tgGambar(d);}
   catch(e){if(u===tgPutaran)$('tgPanel').innerHTML='<h3>Notifikasi Telegram</h3><p class="muted" style="margin:0">'+esc(e.message)+'</p>';}
+}
+
+/* ============ Catat lewat WhatsApp (Pengaturan, khusus Operator & Pemilik) ============ */
+const WA_URL='https://kgwetvweoyfwskpybaic.supabase.co/functions/v1/wa-masuk';
+async function waRpc(nama,arg){
+  const r=await SB.rpc(nama,arg);
+  if(r.error)throw new Error(belumAdaFn(r.error)?'Fitur ini belum aktif di database.':r.error.message||'Gagal terhubung.');
+  return r.data;
+}
+function waPesan(t,err){const e=$('waInfo');if(e){e.textContent=t;e.style.color=err?'#991b1b':'';}}
+function waGambar(d){
+  const isian=(id,l,v,ph,rahasia)=>'<div class="field" style="margin-top:10px"><label for="'+id+'">'+l+'</label><input id="'+id+'" '+(rahasia?'type="password" ':'inputmode="numeric" ')+'autocomplete="off" spellcheck="false" maxlength="1000" value="'+esc(v)+'" placeholder="'+esc(ph)+'"></div>';
+  const salin=(l,v)=>'<div class="field" style="margin-top:10px"><label>'+l+'</label><div class="searchrow"><input readonly value="'+esc(v)+'" onclick="this.select()"><button class="btn secondary" type="button" data-wa-salin="'+esc(v)+'">Salin</button></div></div>';
+  const a=d.akhir;
+  $('waPanel').innerHTML='<h3>Catat lewat WhatsApp</h3>'+
+    '<p style="margin:0 0 8px"><span class="pos-st '+(d.tersambung&&d.webhook&&d.aktif?'lunas':'belum')+'">'+(!d.aktif?'Dimatikan':d.tersambung&&d.webhook?'Aktif':'Belum tersambung')+'</span>'+(d.nomor?' Nomor: <b>'+esc(d.nomor)+'</b>':'')+'</p>'+
+    '<p class="muted" style="margin:0 0 10px">Pesan seperti \u201ctolong catat bayar sewa 2 juta\u201d masuk ke Tulis Transaksi dan tetap diverifikasi dulu. Nomor di luar daftar ini diabaikan.</p>'+
+    (a?'<p class="muted" style="margin:0 0 10px">Pesan terakhir '+tglId(a.waktu)+' '+esc(a.waktu.slice(11))+' dari '+esc(a.nama)+': '+(a.hasil==='draf'?'jadi draf':'belum dicatat, sudah diberi petunjuk')+(a.galat?'. <span style="color:#991b1b">'+esc(a.galat)+'</span>':'')+'</p>':'')+
+    '<h4 style="margin:14px 0 4px">Nomor yang diizinkan</h4>'+
+    (d.izin.map(n=>'<div class="pos-payrow"><span><b>'+esc(n.nama)+'</b> \u00b7 +'+esc(n.nomor)+' \u00b7 OPR '+esc(n.opr)+'</span><button class="btn danger sm" type="button" data-wa-hapus="'+esc(n.nomor)+'">Hapus</button></div>').join('')||'<p class="muted" style="margin:0">Belum ada. Selama kosong, tidak ada pesan yang diproses.</p>')+
+    '<div class="grid g2" style="margin-top:10px"><div class="field"><label for="waUser">Pengguna</label><select id="waUser">'+selOpts(d.pengguna,x=>x.id,x=>x.nama,'-- Pilih --')+'</select></div>'+
+    '<div class="field"><label for="waOpr">OPR</label><select id="waOpr">'+selOpts(d.operator,x=>x.kode,x=>x.kode+(x.nama?' \u2014 '+x.nama:''),'-- Pilih --')+'</select></div>'+
+    '<div class="field mfull"><label for="waNo">Nomor WA</label><input id="waNo" type="tel" autocomplete="off" maxlength="25" placeholder="081234567890"></div></div>'+
+    '<div class="actions"><button class="btn secondary" type="button" id="waTambah">Tambah nomor</button></div>'+
+    '<details style="margin-top:12px"'+(d.tersambung&&d.webhook?'':' open')+'><summary class="filtersum">Sambungan ke Meta</summary>'+
+    isian('waPhone','Phone number ID',d.phoneId,'Angka dari halaman API Setup')+isian('waWaba','WhatsApp Business Account ID',d.wabaId,'Angka dari halaman API Setup')+
+    isian('waToken','Access token','',d.token?'Sudah tersimpan. Kosongkan kalau tidak diganti':'EAA...',true)+isian('waRahasia','App secret','',d.rahasia?'Sudah tersimpan. Kosongkan kalau tidak diganti':'32 huruf dan angka',true)+
+    '<div class="actions"><button class="btn primary" type="button" id="waSambung">'+(d.tersambung?'Sambungkan ulang':'Sambungkan')+'</button></div>'+
+    '<p class="muted" style="margin:14px 0 0">Tempel dua isian ini di Meta, menu Configuration, lalu langganan <b>messages</b>. '+(d.webhook?'<b>Sudah terhubung.</b>':'Belum terhubung.')+'</p>'+
+    salin('Callback URL',WA_URL)+salin('Verify token',d.sandiWebhook)+
+    (d.pin?'<p class="muted" style="margin:10px 0 0">PIN nomor ini di Meta: <b>'+esc(d.pin)+'</b>. Diperlukan kalau nomornya nanti mau dihapus dari Meta.</p>':'')+'</details>'+
+    '<p class="muted" id="waInfo" role="status" style="margin:10px 0 0"></p><div class="actions">'+
+    '<button class="btn '+(d.aktif?'danger':'primary')+'" type="button" id="waNyala">'+(d.aktif?'Matikan pencatatan WA':'Nyalakan pencatatan WA')+'</button>'+
+    (d.token?'<button class="btn secondary" type="button" id="waPutus">Hapus sambungan Meta</button>':'')+'</div>';
+  $('waTambah').onclick=()=>waJalan(()=>waRpc('wa_nomor_simpan',{p_nomor:$('waNo').value,p_user:$('waUser').value||null,p_opr:$('waOpr').value}),'Nomor disimpan.');
+  $('waPanel').querySelectorAll('[data-wa-hapus]').forEach(b=>{b.onclick=()=>konfirm('Hapus +'+b.dataset.waHapus+' dari daftar? Pesannya tidak dicatat lagi.',()=>waJalan(()=>waRpc('wa_nomor_hapus',{p_nomor:b.dataset.waHapus}),'Nomor dihapus.'),'Ya, hapus');});
+  $('waPanel').querySelectorAll('[data-wa-salin]').forEach(b=>{b.onclick=()=>navigator.clipboard.writeText(b.dataset.waSalin).then(()=>waPesan('Tersalin.'),()=>waPesan('Tidak bisa menyalin otomatis. Ketuk isiannya lalu salin.',true));});
+  $('waSambung').onclick=()=>waJalan(async()=>{
+    await waRpc('wa_simpan',{d:{phoneId:$('waPhone').value,wabaId:$('waWaba').value,token:$('waToken').value,rahasia:$('waRahasia').value}});
+    const r=await SB.functions.invoke('wa-masuk?aksi=sambung',{method:'POST',body:{}});
+    if(r.error)throw new Error('Penerima WA belum bisa dihubungi. Coba lagi sebentar.');
+    if(!r.data.ok)throw new Error(r.data.pesan);
+  },'Nomor tersambung.');
+  $('waNyala').onclick=()=>d.aktif?konfirm('Matikan pencatatan WA? Pesan yang masuk selama mati tidak dicatat. Draf dan jurnal yang sudah ada tetap aman.',()=>waJalan(()=>waRpc('wa_nyala',{p_aktif:false}),'Pencatatan WA dimatikan.'),'Ya, matikan')
+    :waJalan(()=>waRpc('wa_nyala',{p_aktif:true}),'Pencatatan WA dinyalakan.');
+  if($('waPutus'))$('waPutus').onclick=()=>konfirm('Hapus token dan data Meta dari aplikasi? Daftar nomor tetap disimpan.',()=>waJalan(()=>waRpc('wa_putus'),'Sambungan dihapus.'),'Ya, hapus');
+}
+async function waJalan(aksi,teks){
+  const tombol=[...$('waPanel').querySelectorAll('button')];
+  tombol.forEach(b=>{b.disabled=true;});waPesan('Memproses...');
+  try{await aksi();waGambar(await waRpc('wa_status'));waPesan(teks);}
+  catch(e){tombol.forEach(b=>{b.disabled=false;});waPesan(e.message,true);}
+}
+async function waMuat(){
+  const p=$('waPanel');
+  if(!p.innerHTML)p.innerHTML='<h3>Catat lewat WhatsApp</h3><p class="muted" style="margin:0">Memuat...</p>';
+  try{waGambar(await waRpc('wa_status'));}
+  catch(e){p.innerHTML='<h3>Catat lewat WhatsApp</h3><p class="muted" style="margin:0">'+esc(e.message)+'</p>';}
 }
 
 })();

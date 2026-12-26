@@ -13,6 +13,9 @@ Aplikasi akuntansi Nusa Penida Dive Center. Data jurnal, laporan, dan pengguna t
 | `apple-touch-icon.png` | Ikon saat dipasang di layar iPhone |
 | `favicon.png` | Ikon di tab browser |
 | `manifest.webmanifest` | Supaya bisa dipasang di layar HP seperti aplikasi |
+| `supabase/sql/whatsapp.sql` | Tabel dan fungsi database untuk catat transaksi lewat WhatsApp |
+| `supabase/functions/wa-masuk/` | Penerima pesan WhatsApp (Supabase Edge Function, `verify_jwt = false`) |
+| `uji/` | Uji pencatatan WA: `node --test uji/uji-wa.mjs`. Setelah mengubah `BacaKalimat` di `index.html`, jalankan `node uji/salin-pembaca.mjs` lalu pasang ulang `wa-masuk` |
 
 ## Memasang di GitHub Pages
 
