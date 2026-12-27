@@ -468,16 +468,20 @@ window.addEventListener('unhandledrejection',function(e){t('Galat: '+((e.reason&
     getMasterUser: async function () {
       var rows = await tabel(SB.from('pengguna_terdaftar').select('*').order('nama'));
       var pr = {};
+      var kc = {};
       try { var x = await SB.rpc('perangkat_semua'); if (!x.error && x.data) pr = x.data; } catch (e) {}
+      try { var y = await SB.rpc('status_kunci_perangkat'); if (!y.error && y.data) kc = y.data; } catch (e) {}
       return rows.map(function (r) {
-        var p = pr[r.email];
+        var p = pr[r.email], em = String(r.email || '').toLowerCase();
+        var op = r.peran === 'Operator', bebas = op || kc[em] === false;
         return { ID_Pengguna: r.email, Nama: r.nama, Username: r.username || '', Email: r.email, Peran: r.peran,
                  Status: r.aktif ? 'Aktif' : 'Nonaktif', Ada_Sandi: true,
-                 Perangkat: r.peran === 'Operator' ? null : (p || {}), Bebas: r.peran === 'Operator' };
+                 Perangkat: op ? null : (p || {}), Bebas: bebas, Operator: op };
       });
     },
     simpanMasterUser: async function (d) { return await fn('simpan_pengguna', { d: d || {} }); },
     resetPerangkat: async function (email, jenis) { return await fn('reset_perangkat', { p_email: String(email || ''), p_jenis: jenis || null }); },
+    aturKunciPerangkat: async function (email, kunci) { return await fn('atur_kunci_perangkat', { p_email: String(email || ''), p_kunci: !!kunci }); },
 
     getMasterAkun: semuaAkun,
     simpanMasterAkun: async function (d) {
@@ -2228,13 +2232,24 @@ document.addEventListener('DOMContentLoaded',muatAkses);
   MASTER.user.cols = 7;
   MASTER.user.row = function (r, act) {
     var pk = '';
-    if (r.Bebas) pk = 'Bebas';
-    else ['HP', 'Laptop'].forEach(function (j) {
-      var p = r.Perangkat && r.Perangkat[j];
-      pk += '<div style="white-space:nowrap">' + j + ': ' + (p ? esc(p.sejak) + ' <button class="btn secondary sm" type="button" onclick="resetPerangkat(\'' + esc(r.Email) + '\',\'' + j + '\')">Reset</button>' : '<span class="muted">belum</span>') + '</div>';
-    });
+    if (r.Operator) pk = '<span class="badge">🔓 Bebas</span> <span class="muted">(Operator)</span>';
+    else if (r.Bebas) pk = '<div style="white-space:nowrap"><span class="badge">🔓 Bebas</span> <button class="btn secondary sm" type="button" onclick="aturKunciPerangkat(\'' + esc(r.Email) + '\',true)">Kunci</button></div>' +
+      '<div class="muted" style="font-size:11px">Login di perangkat mana saja</div>';
+    else {
+      pk = '<div style="white-space:nowrap;margin-bottom:2px"><span class="badge">🔒 Terkunci</span> <button class="btn secondary sm" type="button" onclick="aturKunciPerangkat(\'' + esc(r.Email) + '\',false)">Bebaskan</button></div>';
+      ['HP', 'Laptop'].forEach(function (j) {
+        var p = r.Perangkat && r.Perangkat[j];
+        pk += '<div style="white-space:nowrap">' + j + ': ' + (p ? esc(p.sejak) + ' <button class="btn secondary sm" type="button" onclick="resetPerangkat(\'' + esc(r.Email) + '\',\'' + j + '\')">Reset</button>' : '<span class="muted">belum</span>') + '</div>';
+      });
+    }
     return '<td data-label="Nama">' + esc(r.Nama) + '</td><td data-label="Username">' + esc(r.Username) + '</td><td data-label="Email">' + esc(r.Email) +
       '</td><td data-label="Peran">' + esc(r.Peran) + '</td><td data-label="Status">' + esc(r.Status) + '</td><td data-label="Perangkat">' + pk + '</td>' + act;
+  };
+  window.aturKunciPerangkat = function (email, kunci) {
+    var t = kunci ? 'Kunci akun ' + email + ' ke 1 HP + 1 laptop?\n\nKalau perangkat yang sedang dipakainya belum terdaftar, ia perlu di-Reset dulu agar bisa login.'
+                  : 'Bebaskan akun ' + email + '?\n\nAkun ini bisa login dari HP/laptop mana saja.';
+    if (!confirm(t)) return;
+    rpc('aturKunciPerangkat', [email, kunci], function (r) { notice(r.message); loadMaster('user'); });
   };
   window.resetPerangkat = function (email, jenis) {
     if (!confirm('Reset ' + jenis + ' untuk ' + email + '? ' + jenis + ' berikutnya yang dipakai login akan terkunci untuk akun ini.')) return;
@@ -2686,7 +2701,7 @@ body.r-admin .dh-comp{display:none}
 <script>
 // TAMBAHAN BARU: penanda build tampilan, untuk memastikan HP & PC memuat file yang sama
 (function(){var v=document.getElementById('version');if(!v||!v.parentNode||document.getElementById('buildTag'))return;
-var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 27/12-a';v.parentNode.insertAdjacentElement('afterend',t);})();
+var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 27/12-b';v.parentNode.insertAdjacentElement('afterend',t);})();
 </script>
 
 <style id="headerHP">
