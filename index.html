@@ -1163,7 +1163,7 @@ function initInput(){
       $('jDebit').innerHTML=a;$('jKredit').innerHTML=a;
       if(f.pola&&f.pola.length){
         $('polaBox').style.display='flex';
-        $('polaChips').innerHTML=f.pola.map((p,i)=>`<button type="button" class="chip" onclick="applyPola(${i})">${esc(p.debitNama||p.debit)} → ${esc(p.kreditNama||p.kredit)}</button>`).join('');
+        $('polaChips').innerHTML=f.pola.map((p,i)=>`<button type="button" class="chip" onclick="applyPola(${i})">Db: ${esc(p.debitNama||p.debit)} · Kr: ${esc(p.kreditNama||p.kredit)}</button>`).join('');
       }
     }
     if(!$('jTanggal').value)$('jTanggal').value=state.hariIni;
@@ -1751,7 +1751,7 @@ function renderSug(){
   sugItems=r;sugAct=-1;
   if(!r.length){hideSug();return;}
   b.innerHTML=r.map((x,i)=>{const e=x.e;
-    return `<button type="button" class="pr-item" data-i="${i}"><div class="pr-main">${esc(e.ket)}<span class="pr-use" data-use="${i}">pakai teks</span></div><div class="pr-sub">${esc(short(e.d))} → ${esc(short(e.k))} · ${rp(e.n)}${e.opr?' · '+esc(e.opr):''} · ${tglId(e.tgl)}${x.c>1?' · '+x.c+'×':''}</div></button>`;}).join('');
+    return `<button type="button" class="pr-item" data-i="${i}"><div class="pr-main">${esc(e.ket)}<span class="pr-use" data-use="${i}">pakai teks</span></div><div class="pr-sub">Db: ${esc(short(e.d))} · Kr: ${esc(short(e.k))} · ${rp(e.n)}${e.opr?' · '+esc(e.opr):''} · ${tglId(e.tgl)}${x.c>1?' · '+x.c+'×':''}</div></button>`;}).join('');
   const k=$('jKet');b.style.top=(k.offsetTop+k.offsetHeight+2)+'px';
   b.classList.add('on');
 }
@@ -2686,7 +2686,7 @@ body.r-admin .dh-comp{display:none}
 <script>
 // TAMBAHAN BARU: penanda build tampilan, untuk memastikan HP & PC memuat file yang sama
 (function(){var v=document.getElementById('version');if(!v||!v.parentNode||document.getElementById('buildTag'))return;
-var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 22/12-i';v.parentNode.insertAdjacentElement('afterend',t);})();
+var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 27/12-a';v.parentNode.insertAdjacentElement('afterend',t);})();
 </script>
 
 <style id="headerHP">
