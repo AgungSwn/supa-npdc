@@ -2701,7 +2701,7 @@ body.r-admin .dh-comp{display:none}
 <script>
 // TAMBAHAN BARU: penanda build tampilan, untuk memastikan HP & PC memuat file yang sama
 (function(){var v=document.getElementById('version');if(!v||!v.parentNode||document.getElementById('buildTag'))return;
-var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 27/12-b';v.parentNode.insertAdjacentElement('afterend',t);})();
+var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 2/1-a';v.parentNode.insertAdjacentElement('afterend',t);})();
 </script>
 
 <style id="headerHP">
@@ -2854,7 +2854,7 @@ body.r-pemilik #posT-paket .pos-edit,body.r-pemilik #posT-atur .pos-edit{display
 .inv-paper *{box-sizing:border-box}
 .inv-head{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;padding-bottom:16px;border-bottom:3px solid var(--lagoon)}
 .inv-brand{display:flex;gap:12px;align-items:flex-start;min-width:0}
-.inv-brand svg{width:54px;height:54px;flex-shrink:0}
+.inv-brand img{width:54px;height:54px;flex-shrink:0}
 .inv-brand .nm{font-size:17px;font-weight:800;color:var(--deep);line-height:1.25}
 .inv-brand .ad{font-size:11.5px;color:#4b5d6e;white-space:pre-line}
 .inv-title{text-align:right;flex-shrink:0}
@@ -3558,7 +3558,7 @@ function renderInvoice(d){
   const infoTeks=d.infoBayar?tambahSwift(d.infoBayar,en?d.rekening:[]):(d.rekening||[]).map(r=>r.bank+' \u2022 '+r.no+(r.an?(en?' a/n ':' a.n. ')+r.an:'')+(en&&r.swift?'\nSWIFT code: '+r.swift:'')).join('\n');
   const info=infoTeks?'<div class="inv-sec"><h4>'+t.pay+'</h4><div class="inv-pre">'+esc(infoTeks)+'</div></div>':'';
   return ''+
-  '<div class="inv-head"><div class="inv-brand"><svg aria-hidden="true"><use href="#appicon"/></svg><div><div class="nm">'+esc(d.profil.nama||'')+'</div><div class="ad">'+esc([d.profil.alamat,[d.profil.telepon,d.profil.email].filter(Boolean).join(' | ')].filter(Boolean).join('\n'))+'</div></div></div>'+
+  '<div class="inv-head"><div class="inv-brand"><img src="icon-192.png" alt=""><div><div class="nm">'+esc(d.profil.nama||'')+'</div><div class="ad">'+esc([d.profil.alamat,[d.profil.telepon,d.profil.email].filter(Boolean).join(' | ')].filter(Boolean).join('\n'))+'</div></div></div>'+
   '<div class="inv-title"><div class="t">'+t.title+'</div><div class="no">'+esc(d.no)+'</div><div class="inv-stamp '+esc(d.statusBayar)+'">'+esc(stLabel)+'</div></div></div>'+
   '<div class="inv-two"><div class="inv-box"><h4>'+t.bill+'</h4><div class="big">'+esc(d.pelanggan)+'</div>'+
     [d.telepon?t.tel+': '+esc(d.telepon):'',d.email?t.em+': '+esc(d.email):'',d.alamat?esc(d.alamat):''].filter(Boolean).join('<br>')+'</div>'+
@@ -3786,13 +3786,14 @@ window.posJpg=function(){
 };
 window.posWa=function(){
   const d=P.det;if(!d)return;
+  const qb=$('posQrBox');if(qb&&!qb.firstChild){notice('QR masih dimuat, coba lagi sebentar.',true);return;}
   let tel=String(d.telepon||'').replace(/[^\d+]/g,'');
   if(tel.charAt(0)==='+')tel=tel.substring(1);else if(tel.charAt(0)==='0')tel='62'+tel.substring(1);
   tel=tel.replace(/\D/g,'');
   const en=d.bahasa==='EN',nm=d.profil.nama||'';
   const msg=en?('Hello '+d.pelanggan+',\nhere is your invoice '+d.no+(nm?' from '+nm:'')+'.\nTotal: '+rp(d.total)+'\nPaid: '+rp(d.net)+'\nBalance due: '+rp(d.sisa)+(d.jatuhTempo?'\nDue date: '+fdt(d.jatuhTempo,'EN'):'')+'\nThank you.')
               :('Halo '+d.pelanggan+',\nberikut invoice '+d.no+(nm?' dari '+nm:'')+'.\nTotal: '+rp(d.total)+'\nSudah dibayar: '+rp(d.net)+'\nSisa tagihan: '+rp(d.sisa)+(d.jatuhTempo?'\nPelunasan paling lambat: '+fdt(d.jatuhTempo,'ID'):'')+'\nTerima kasih.');
-  window.open('https://wa.me/'+tel+'?text='+encodeURIComponent(msg),'_blank');
+  window.kirimInvoiceWa({nama:namaInvoice(),pelanggan:d.pelanggan,pesan:msg,url:'https://wa.me/'+tel+'?text='+encodeURIComponent(msg)});
 };
 
 /* ============ Bukti DP baru dari pelanggan (SQL 037) ============
@@ -4288,6 +4289,8 @@ async function waMuat(){
 #hpDoc .hp-tr.laba{background:#dcecf5;color:#0b4a6b;font-weight:800}
 /* Invoice di PDF HP */
 #hpDoc .inv-paper{box-shadow:none;margin:0;max-width:none;padding:16px 6px}
+#hpDoc .hp-a4{width:704px;background:#fff}
+#hpDoc .hp-a4 .inv-paper{padding:0}
 /* Daftar harga paket di PDF HP */
 #hpDoc .hg-kat{margin:10px 0 2px;padding:5px 10px;background:#e6f1f8;color:#0b4a6b;font-weight:800;font-size:11px;letter-spacing:.4px;text-transform:uppercase;border-left:4px solid #1d84b5}
 #hpDoc .hg-tbl{width:100%;border-collapse:collapse}
@@ -4319,6 +4322,7 @@ async function waMuat(){
 #hpSheet .hs-judul{text-align:center;font-weight:800;font-size:18px;color:#16415f;margin:0 0 10px}
 #hpSheet .hs-prev{flex:1 1 auto;min-height:120px;overflow-y:auto;-webkit-overflow-scrolling:touch;border-radius:14px;box-shadow:0 2px 14px rgba(11,46,69,.18);background:#fff}
 #hpSheet .hs-prev img{display:block;width:100%;height:auto}
+#hpSheet .hs-prev.a4 img+img{border-top:8px solid #dfe7ec}
 #hpSheet .hs-info{font-size:13px;color:#5b6b7a;margin:10px 2px}
 #hpSheet .hs-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #hpSheet .hs-btn{min-height:50px;border-radius:12px;font-weight:800;font-size:16px;border:1.5px solid #cfe0e6;background:#fff;color:#16415f;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;font-family:inherit}
@@ -4514,13 +4518,13 @@ async function waMuat(){
       baris:baris,jumlah:r.baris.length+' akun'};
   }
   /* Invoice: salin kertas invoice versi layar HP */
-  function docInvoice(nama){
+  function docInvoice(nama,a4){
     var p=$('posInvPaper');if(!p||!p.innerHTML)return null;
-    var c=p.cloneNode(true);c.removeAttribute('id');c.classList.add('narrow');
+    var c=p.cloneNode(true);c.removeAttribute('id');c.classList.toggle('narrow',!a4);
     c.querySelectorAll('[id]').forEach(function(x){x.removeAttribute('id');});
     var asli=p.querySelectorAll('canvas'),salin=c.querySelectorAll('canvas');
     [].forEach.call(salin,function(cv,i){try{var im=document.createElement('img');im.src=asli[i].toDataURL();im.style.width='100%';cv.replaceWith(im);}catch(er){}});
-    return {mentah:c.outerHTML,nama:nama,jumlah:'Invoice'};
+    return {mentah:c.outerHTML,nama:nama,jumlah:'Invoice',a4:!!a4};
   }
   /* Daftar harga paket: isi #posHarga yang sudah disusun tombolnya */
   function docHarga(nama){
@@ -4535,8 +4539,54 @@ async function waMuat(){
   }
 
   /* ---------- gambar -> PDF ---------- */
+  function wadahDoc(){
+    var w=$('hpDoc');if(!w){w=document.createElement('div');w.id='hpDoc';document.body.appendChild(w);}
+    return w;
+  }
+  /* Invoice A4: digambar selebar kertas, lalu dipotong per halaman di sela baris supaya tulisan tidak terbelah.
+     Ukuran dalam px 96 dpi: kertas 794 x 1123, tepi 45 (12 mm). */
+  var A4={w:794,h:1123,tepi:45};
+  function potongA4(el){
+    var atas=el.getBoundingClientRect().top,total=el.getBoundingClientRect().height,isi=A4.h-2*A4.tepi;
+    /* boleh ganti halaman tepat sebelum elemen ini; judul bagian dan kepala tabel tetap menempel pada baris pertamanya */
+    var sela=[].filter.call(el.querySelectorAll('.inv-two,.inv-row,.inv-tot,.inv-sec,.inv-pay,.inv-tnc .sh,.inv-tnc li,.inv-sign,.inv-foot'),function(x){
+      var b=x.previousElementSibling;
+      if(x.matches('.inv-row'))return !b.matches('.inv-row.h');
+      if(x.matches('.inv-pay'))return b.matches('.inv-pay');
+      if(x.matches('.sh'))return !!b;
+      if(x.matches('li'))return !!b;
+      return true;
+    }).map(function(x){return x.getBoundingClientRect().top-atas;});
+    var hal=[],y=0;
+    while(total-y>isi){
+      var muatan=sela.filter(function(t){return t>y+1&&t<=y+isi;}),t=muatan.length?Math.max.apply(null,muatan):y+isi;
+      hal.push([y,t]);y=t;
+    }
+    hal.push([y,total]);
+    return hal;
+  }
+  function buatPdfA4(o){
+    var wadah=wadahDoc();
+    wadah.innerHTML='<div class="hp-a4">'+o.mentah+'</div>';
+    var el=wadah.firstChild,hal=potongA4(el);
+    return window.html2canvas(el,{scale:SKALA,backgroundColor:'#ffffff',useCORS:true,windowWidth:900,logging:false}).then(function(c){
+      var J=window.jspdf.jsPDF,doc=new J({unit:'pt',format:'a4',orientation:'portrait',compress:true}),pratinjau=[];
+      hal.forEach(function(h,i){
+        var k=document.createElement('canvas');k.width=A4.w*SKALA;k.height=A4.h*SKALA;
+        var g=k.getContext('2d'),y=Math.round(h[0]*SKALA),t=Math.min(Math.round(h[1]*SKALA),c.height)-y;
+        g.fillStyle='#fff';g.fillRect(0,0,k.width,k.height);
+        g.drawImage(c,0,y,c.width,t,A4.tepi*SKALA,A4.tepi*SKALA,c.width,t);
+        var u=k.toDataURL('image/jpeg',0.88);pratinjau.push(u);
+        if(i)doc.addPage('a4','portrait');
+        doc.addImage(u,'JPEG',0,0,doc.internal.pageSize.getWidth(),doc.internal.pageSize.getHeight(),undefined,'FAST');
+      });
+      doc.setProperties({title:namaDoc(o).replace(/\.pdf$/,'')});
+      return {blob:doc.output('blob'),pratinjau:pratinjau,halaman:hal.length};
+    }).finally(function(){wadah.innerHTML='';});
+  }
   function buatPdf(o){
-    var wadah=$('hpDoc');if(!wadah){wadah=document.createElement('div');wadah.id='hpDoc';document.body.appendChild(wadah);}
+    if(o.a4)return buatPdfA4(o);
+    var wadah=wadahDoc();
     wadah.innerHTML=susun(o).join('');
     var bloks=[].slice.call(wadah.children),gambar=[];
     var jalan=bloks.reduce(function(p,b){return p.then(function(){
@@ -4567,20 +4617,25 @@ async function waMuat(){
     s.innerHTML='<div class="hs-back"></div><div class="hs-box" role="dialog" aria-modal="true" aria-labelledby="hsJudul"><div class="hs-grip"></div>'+
       '<div class="hs-judul" id="hsJudul">PDF versi HP siap</div><div class="hs-prev" id="hsPrev"></div><div class="hs-info" id="hsInfo"></div>'+
       '<div class="hs-btns"><button type="button" class="hs-btn utama" id="hsBagi">'+IK_BAGI+'Bagikan</button><button type="button" class="hs-btn" id="hsUnduh">'+IK_UNDUH+'Unduh</button>'+
-      '<button type="button" class="hs-btn penuh" id="hsTutup">Tutup</button></div></div>';
+      '<button type="button" class="hs-btn penuh" id="hsChat">Buka chat pelanggan</button><button type="button" class="hs-btn penuh" id="hsTutup">Tutup</button></div></div>';
     document.body.appendChild(s);
     var tutup=function(){s.classList.remove('on');document.body.style.overflow='';};
     s.querySelector('.hs-back').onclick=tutup;$('hsTutup').onclick=tutup;
     $('hsUnduh').onclick=unduh;
+    $('hsChat').onclick=function(){if(hasil&&hasil.wa)window.open(hasil.wa.url,'_blank');};
     $('hsBagi').onclick=function(){
       if(!hasil)return;
-      var f=null;try{f=new File([hasil.blob],hasil.nama,{type:'application/pdf'});}catch(er){}
-      if(f&&navigator.canShare&&navigator.canShare({files:[f]})){
-        navigator.share({files:[f],title:hasil.nama.replace(/\.pdf$/,'')}).catch(function(er){if(er&&er.name!=='AbortError')unduh();});
+      var f=berkas(),wa=hasil.wa;
+      if(wa&&!bisaBagi(f)){unduh();window.open(wa.url,'_blank');return;}
+      if(bisaBagi(f)||(f&&navigator.canShare&&navigator.canShare({files:[f]}))){
+        navigator.share(wa?{files:[f],text:wa.pesan}:{files:[f],title:hasil.nama.replace(/\.pdf$/,'')}).catch(function(er){if(er&&er.name!=='AbortError')unduh();});
       }else{notice('HP ini belum mendukung berbagi file dari browser. PDF diunduh, lalu bagikan dari folder Unduhan.');unduh();}
     };
     return s;
   }
+  function berkas(){try{return new File([hasil.blob],hasil.nama,{type:'application/pdf'});}catch(er){return null;}}
+  /* Kirim file langsung ke WhatsApp hanya lewat menu berbagi di HP/tablet; di laptop PDF diunduh lalu dilampirkan */
+  function bisaBagi(f){return !!(f&&navigator.canShare&&navigator.canShare({files:[f]})&&window.matchMedia('(pointer:coarse)').matches);}
   function unduh(){
     if(!hasil)return;
     var u=URL.createObjectURL(hasil.blob),a=document.createElement('a');
@@ -4591,11 +4646,18 @@ async function waMuat(){
     busy(true);
     siapLib().then(function(){return buatPdf(o);}).then(function(r){
       busy(false);
-      hasil={blob:r.blob,nama:namaDoc(o)};
-      var s=lembar();
+      hasil={blob:r.blob,nama:namaDoc(o),wa:o.wa||null};
+      var s=lembar(),langsung=bisaBagi(berkas());
+      $('hsJudul').textContent=(o.a4?'PDF A4':'PDF versi HP')+' siap';
+      $('hsBagi').innerHTML=IK_BAGI+(o.wa?(langsung?'Kirim PDF':'Unduh & buka chat'):'Bagikan');
+      $('hsChat').style.display=o.wa&&langsung?'':'none';
+      $('hsPrev').classList.toggle('a4',!!o.a4);
       $('hsPrev').innerHTML=r.pratinjau.map(function(u){return '<img alt="" src="'+u+'">';}).join('');
       $('hsPrev').scrollTop=0;
-      $('hsInfo').textContent=(o.jumlah?o.jumlah+' · ':'')+(r.halaman>1?r.halaman+' halaman panjang':'1 halaman panjang')+' selebar layar HP, tinggal digulir.';
+      if(o.wa)$('hsInfo').textContent=langsung
+        ?'Ketuk Kirim PDF, pilih WhatsApp, lalu pilih '+(o.wa.pelanggan||'pelanggan')+'. Kalau belum ada di daftar chat, ketuk Buka chat pelanggan dulu.'
+        :'Ketuk Unduh & buka chat. Setelah chat WhatsApp terbuka, lampirkan PDF dari folder Unduhan, lalu kirim.';
+      else $('hsInfo').textContent=(o.jumlah?o.jumlah+' · ':'')+(r.halaman>1?r.halaman+' halaman panjang':'1 halaman panjang')+' selebar layar HP, tinggal digulir.';
       s.classList.add('on');document.body.style.overflow='hidden';
     }).catch(function(er){busy(false);notice('Gagal membuat PDF: '+((er&&er.message)||er),true);});
   }
@@ -4631,31 +4693,47 @@ async function waMuat(){
   /* ---------- di laptop/PC: tanya dulu A4 atau Versi HP ---------- */
   var IK_A4='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="2.5" width="14" height="19" rx="1.5"/><path d="M8 7h8M8 10.5h8M8 14h5"/></svg>';
   var IK_HP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="7" y="2" width="10" height="20" rx="2.2"/><path d="M11 18.5h2"/></svg>';
-  var lanjutPilih=null;
+  var lanjutPilih=null,urlTeks='';
   function kotakPilih(){
     var k=$('hpPilih');if(k)return k;
     k=document.createElement('div');k.id='hpPilih';
     k.innerHTML='<div class="hp-back"></div><div class="hp-kotak" role="dialog" aria-modal="true" aria-labelledby="hpPilihJ">'+
-      '<h3 id="hpPilihJ">Cetak PDF</h3><p>Pilih bentuk PDF yang diinginkan.</p><div class="hp-opsi">'+
-      '<button type="button" id="hpPilihA4">'+IK_A4+'<b>A4</b><span>Kertas A4, lewat dialog cetak / Simpan sebagai PDF</span></button>'+
-      '<button type="button" id="hpPilihHP">'+IK_HP+'<b>Versi HP</b><span>Satu halaman panjang selebar layar HP, siap Bagikan / Unduh</span></button>'+
-      '</div><button type="button" class="hp-batal" id="hpPilihBatal">Batal</button></div>';
+      '<h3 id="hpPilihJ">Cetak PDF</h3><p id="hpPilihP">Pilih bentuk PDF yang diinginkan.</p><div class="hp-opsi">'+
+      '<button type="button" id="hpPilihA4">'+IK_A4+'<b>A4</b><span id="hpPilihKetA4">Kertas A4, lewat dialog cetak / Simpan sebagai PDF</span></button>'+
+      '<button type="button" id="hpPilihHP">'+IK_HP+'<b>Versi HP</b><span id="hpPilihKetHP">Satu halaman panjang selebar layar HP, siap Bagikan / Unduh</span></button>'+
+      '</div><button type="button" class="hp-batal" id="hpPilihTeks">Kirim pesan teks saja, tanpa PDF</button><button type="button" class="hp-batal" id="hpPilihBatal">Batal</button></div>';
     document.body.appendChild(k);
     var tutup=function(){k.classList.remove('on');lanjutPilih=null;};
-    var jalan=function(versiHP){var f=lanjutPilih;tutup();if(!f)return;paksaHP=versiHP;try{f();}finally{paksaHP=false;}};
+    var jalan=function(versiHP){var f=lanjutPilih;tutup();if(!f)return;paksaHP=versiHP;try{f(versiHP);}finally{paksaHP=false;}};
     k.querySelector('.hp-back').onclick=tutup;$('hpPilihBatal').onclick=tutup;
     $('hpPilihA4').onclick=function(){jalan(false);};
     $('hpPilihHP').onclick=function(){jalan(true);};
+    $('hpPilihTeks').onclick=function(){var u=urlTeks;tutup();if(u)window.open(u,'_blank');};
     document.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&k.classList.contains('on'))tutup();});
     return k;
   }
+  function bukaPilih(lanjut,wa){
+    var k=kotakPilih();lanjutPilih=lanjut;urlTeks=wa?wa.url:'';
+    $('hpPilihJ').textContent=wa?'Kirim invoice lewat WhatsApp':'Cetak PDF';
+    $('hpPilihP').textContent=wa?'Pilih bentuk PDF invoice yang dikirim.':'Pilih bentuk PDF yang diinginkan.';
+    $('hpPilihKetA4').textContent=wa?'Ukuran kertas, rapi untuk dicetak':'Kertas A4, lewat dialog cetak / Simpan sebagai PDF';
+    $('hpPilihKetHP').textContent=wa?'Satu halaman panjang, mudah dibaca di HP':'Satu halaman panjang selebar layar HP, siap Bagikan / Unduh';
+    $('hpPilihTeks').style.display=wa?'':'none';
+    k.classList.add('on');
+  }
+  /* Tombol WhatsApp di halaman invoice. wa = {nama,pelanggan,pesan,url} */
+  window.kirimInvoiceWa=function(wa){
+    bukaPilih(function(versiHP){
+      var o=docInvoice(wa.nama,!versiHP);if(!o)return;
+      o.wa=wa;tampil(o);
+    },wa);
+  };
   function denganPilihan(nama){
     var asli=window[nama];if(typeof asli!=='function')return;
     window[nama]=function(){
       var self=this,arg=arguments;
       if(layarHP())return asli.apply(self,arg);
-      lanjutPilih=function(){asli.apply(self,arg);};
-      kotakPilih().classList.add('on');
+      bukaPilih(function(){asli.apply(self,arg);});
     };
   }
   ['cetakPdf','cetakJurnal','posCetak','posCetakHarga'].forEach(denganPilihan);
