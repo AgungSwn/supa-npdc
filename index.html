@@ -4678,7 +4678,7 @@ async function waMuat(){
     $('hsUnduh').innerHTML=IK_UNDUH+(gb?'Unduh PDF':'Unduh');
     $('hsInfo').textContent=!hasil.langsung?'Ketuk Unduh & buka chat. Setelah chat WhatsApp terbuka, lampirkan PDF dari folder Unduhan, lalu kirim.'
       :gb?'Browser ini tidak bisa mengirim PDF langsung ke WhatsApp, jadi invoice dikirim sebagai gambar ('+hasil.gambar.length+' lembar). Ketuk Kirim gambar, pilih WhatsApp, lalu pilih '+nm+'.'+(samsung?' Untuk kirim PDF, buka aplikasi ini di Chrome.':'')+(sebabGagal?' (Kode: '+sebabGagal+')':'')
-      :'Ketuk Kirim PDF, pilih WhatsApp, lalu pilih '+nm+'. Teks tagihan ikut disalin: tekan lama kolom pesan, lalu pilih Tempel. Kalau belum ada di daftar chat, ketuk Buka chat pelanggan dulu.';
+      :'Ketuk Kirim PDF, pilih WhatsApp, lalu pilih '+nm+'. Teks tagihan ikut disalin: tekan lama kolom keterangan (atau kolom pesan), lalu pilih Tempel. Kalau belum ada di daftar chat, ketuk Buka chat pelanggan dulu.';
   }
   function unduh(){
     if(!hasil)return;
