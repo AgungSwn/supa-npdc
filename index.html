@@ -2701,7 +2701,7 @@ body.r-admin .dh-comp{display:none}
 <script>
 // TAMBAHAN BARU: penanda build tampilan, untuk memastikan HP & PC memuat file yang sama
 (function(){var v=document.getElementById('version');if(!v||!v.parentNode||document.getElementById('buildTag'))return;
-var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 2/1-b';v.parentNode.insertAdjacentElement('afterend',t);})();
+var t=document.createElement('span');t.id='buildTag';t.className='userlabel';t.textContent='Supabase 2/1-c';v.parentNode.insertAdjacentElement('afterend',t);})();
 </script>
 
 <style id="headerHP">
@@ -4315,6 +4315,7 @@ async function waMuat(){
 #hpDoc .stmt+.stmt{margin-top:6px}
 /* Lembar bawah */
 #hpSheet{position:fixed;inset:0;z-index:400;display:none}
+.notice{z-index:450} /* pemberitahuan tetap terlihat di atas lembar PDF */
 #hpSheet.on{display:block}
 #hpSheet .hs-back{position:absolute;inset:0;background:rgba(11,46,69,.45)}
 #hpSheet .hs-box{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:22px 22px 0 0;padding:10px 16px calc(16px + env(safe-area-inset-bottom));max-height:92vh;display:flex;flex-direction:column;box-shadow:0 -8px 30px rgba(0,0,0,.2)}
@@ -4641,7 +4642,9 @@ async function waMuat(){
       }
       if(wa&&!hasil.langsung){unduh();window.open(wa.url,'_blank');return;}
       if(bisaBagi(f)||(f&&navigator.canShare&&navigator.canShare({files:[f]}))){
-        navigator.share(wa?{files:[f],text:wa.pesan}:{files:[f],title:hasil.nama.replace(/\.pdf$/,'')}).catch(function(er){
+        /* WhatsApp membuang teks pendamping untuk PDF, jadi teksnya disalin supaya tinggal ditempel */
+        var tersalin=wa?salin(wa.pesan):false;
+        navigator.share(wa?{files:[f],text:wa.pesan}:{files:[f],title:hasil.nama.replace(/\.pdf$/,'')}).then(function(){if(tersalin)notice('Teks tagihan sudah disalin. Tempel di chat WhatsApp.');}).catch(function(er){
           if(!er||er.name==='AbortError')return;
           /* tombol terketuk dua kali: menu berbagi yang pertama masih dibuka */
           if(er.name==='InvalidStateError'){notice('Menu berbagi masih terbuka. Kalau tidak muncul, muat ulang aplikasi lalu coba lagi.',true);return;}
@@ -4657,6 +4660,14 @@ async function waMuat(){
   function bisaBagi(f){return !!(f&&navigator.canShare&&navigator.canShare({files:[f]})&&window.matchMedia('(pointer:coarse)').matches);}
   /* Samsung Internet menolak berbagi PDF walau canShare bilang bisa; gambar tetap diterima. Browser lain yang menolak ikut beralih ke gambar. */
   var samsung=/SamsungBrowser/i.test(navigator.userAgent||''),tanpaPdf=samsung,sebabGagal='';
+  /* Salin seketika (bukan lewat navigator.clipboard) supaya selesai sebelum menu berbagi terbuka */
+  function salin(teks){
+    var t=document.createElement('textarea'),ok=false;
+    t.value=teks;t.readOnly=true;t.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px';
+    document.body.appendChild(t);t.select();t.setSelectionRange(0,teks.length);
+    try{ok=document.execCommand('copy');}catch(er){}
+    t.remove();return ok;
+  }
   function jadiFile(url,i,arr){
     var b=atob(url.split(',')[1]),u=new Uint8Array(b.length);for(var n=0;n<b.length;n++)u[n]=b.charCodeAt(n);
     return new File([u],hasil.nama.replace(/\.pdf$/,'')+(arr.length>1?' '+(i+1):'')+'.jpg',{type:'image/jpeg'});
@@ -4667,7 +4678,7 @@ async function waMuat(){
     $('hsUnduh').innerHTML=IK_UNDUH+(gb?'Unduh PDF':'Unduh');
     $('hsInfo').textContent=!hasil.langsung?'Ketuk Unduh & buka chat. Setelah chat WhatsApp terbuka, lampirkan PDF dari folder Unduhan, lalu kirim.'
       :gb?'Browser ini tidak bisa mengirim PDF langsung ke WhatsApp, jadi invoice dikirim sebagai gambar ('+hasil.gambar.length+' lembar). Ketuk Kirim gambar, pilih WhatsApp, lalu pilih '+nm+'.'+(samsung?' Untuk kirim PDF, buka aplikasi ini di Chrome.':'')+(sebabGagal?' (Kode: '+sebabGagal+')':'')
-      :'Ketuk Kirim PDF, pilih WhatsApp, lalu pilih '+nm+'. Kalau belum ada di daftar chat, ketuk Buka chat pelanggan dulu.';
+      :'Ketuk Kirim PDF, pilih WhatsApp, lalu pilih '+nm+'. Teks tagihan ikut disalin: tekan lama kolom keterangan (atau kolom pesan), lalu pilih Tempel. Kalau belum ada di daftar chat, ketuk Buka chat pelanggan dulu.';
   }
   function unduh(){
     if(!hasil)return;
